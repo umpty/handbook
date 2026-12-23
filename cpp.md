@@ -3,7 +3,7 @@
 ## Toolchain
 
 - C++23 without compiler extensions. CMake 4.2 or newer with the presets in `CMakePresets.json`, and Ninja. Scanning for C++20 modules is off; a project that uses modules sets `CMAKE_CXX_SCAN_FOR_MODULES`.
-- Clang is the reference compiler: LLVM 22, the major version is pinned in the `Makefile`. It is the newest LLVM in Ubuntu 26.04, which gives it security fixes, and is installed on the default runner.
+- Clang is the reference compiler: LLVM 22, the major version is pinned in the `Makefile`. It is the newest LLVM in Ubuntu 26.04, which gives it security fixes, and is installed on the default runner. It moves when the default runner has a newer one.
 - Every platform is tested with the compiler and standard library it ships with:
 
 | Platform | Compiler | Standard library | Pinned |

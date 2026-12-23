@@ -9,8 +9,8 @@ content() {
 }
 
 release() {
-  gh api "repos/$1/releases?per_page=60" --jq "[.[] | select((.draft or .prerelease | not) and .published_at < \"$before\") | .tag_name | select(test(\"^(v|swift-|llvmorg-)?[0-9]+[.][0-9.]+(-RELEASE)?\$\"))] | .[]" |
-    sed -E 's/^(v|swift-|llvmorg-)//; s/-RELEASE$//' | sort -V | tail -n 1
+  gh api "repos/$1/releases?per_page=60" --jq "[.[] | select((.draft or .prerelease | not) and .published_at < \"$before\") | .tag_name | select(test(\"^(v|swift-)?[0-9]+[.][0-9.]+(-RELEASE)?\$\"))] | .[]" |
+    sed -E 's/^(v|swift-)//; s/-RELEASE$//' | sort -V | tail -n 1
 }
 
 compare() {
@@ -45,7 +45,12 @@ go=$(curl --fail --silent --show-error --proto '=https' 'https://go.dev/dl/?mode
 compare template-go Go "$(content template-go .go-version)" "$go"
 vuln=$(curl --fail --silent --show-error --proto '=https' https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version) || vuln=
 compare template-go govulncheck "$(content template-go Makefile | sed -nE 's/^GOVULNCHECK_VERSION := v([0-9.]+)$/\1/p')" "${vuln#v}"
-llvm=$(release llvm/llvm-project) || llvm=
-compare template-cpp LLVM "$(content template-cpp Makefile | sed -nE 's/^llvm_version := ([0-9]+)$/\1/p')" "${llvm%%.*}"
+image() {
+  gh api "repos/actions/runner-images/contents/$1" -H 'Accept: application/vnd.github.raw'
+}
+
+ubuntu=$(image README.md | sed -nE 's/.*ubuntu-latest.*ubuntu-([0-9]+)[.]([0-9]+).*/\1\2/p' | head -n 1) || ubuntu=
+llvm=$(image "images/ubuntu/Ubuntu$ubuntu-Readme.md" | sed -nE 's/^- Clang: //p' | tr ',' '\n' | sed -E 's/^ *([0-9]+).*/\1/' | sort -n | tail -n 1) || llvm=
+compare template-cpp "LLVM on ubuntu-latest" "$(content template-cpp Makefile | sed -nE 's/^llvm_version := ([0-9]+)$/\1/p')" "$llvm"
 
 exit "$failed"
