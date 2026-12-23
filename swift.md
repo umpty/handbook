@@ -63,7 +63,7 @@ The library product carries the Pascal case name, the executable product the keb
 ## Dependencies
 
 - `make audit` runs `osv-scanner` on `Package.resolved` and fails on a known vulnerability.
-- SwiftPM knows no licenses. The license of a dependency, and of what it brings along, is checked by hand against [dependencies.md](dependencies.md#licenses) when it is added and again before a release.
+- SwiftPM knows no licenses, so `make audit` compares every dependency that ships, and what it brings along, with a record against the list in [dependencies.md](dependencies.md#licenses). Read the license of a new dependency and record it in `.github/licenses.json`, with the hash that `make audit` prints. An update with the same license text passes by itself. A changed text, a license that is not on the list and an entry that is no longer needed fail.
 - `make lint` fails on a package that no target uses. It does not see a product that a target declares and never imports.
 - A dependency is declared by URL and `from:` a version. Never a branch or a revision.
 - SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand. `make lock` keeps every locked version. Look at the date when adding a dependency.
