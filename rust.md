@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-- Rust through rustup. The exact version is pinned in `rust-toolchain.toml` and moved by Dependabot. Edition 2024.
+- Rust through rustup. The exact version is pinned in `rust-toolchain.toml`. It moves in the template and reaches a project through the sync. Edition 2024.
 - `rust-version` in `Cargo.toml` states the oldest Rust the project builds with. Raising it is a minor version at least.
 - `Cargo.lock` is committed, for libraries too.
 - `make setup` installs `cargo-deny`, `cargo-llvm-cov` and `cargo-machete`.

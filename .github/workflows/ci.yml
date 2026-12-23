@@ -21,3 +21,13 @@ jobs:
         with:
           persist-credentials: false
       - run: shellcheck scripts/*
+  gate:
+    if: ${{ always() }}
+    needs: [repo, scripts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "$REPO" = success && test "$SCRIPTS" = success
+        env:
+          REPO: ${{ needs.repo.result }}
+          SCRIPTS: ${{ needs.scripts.result }}

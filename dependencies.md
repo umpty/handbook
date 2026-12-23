@@ -28,7 +28,7 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 
 - Lockfiles are committed and CI installs from them.
 - A release of a dependency is not used until it is seven days old. Dependabot waits that long, and so does the package manager where it has the setting.
-- Dependabot opens grouped updates weekly. Updates are merged when CI is green, not left to pile up.
+- Dependabot opens updates weekly: minor and patch updates together, each major update on its own. They are handled in the week they open. See [process.md](process.md#maintenance).
 - A failing `make audit` is fixed before other work continues: update, replace or remove.
 - Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
 

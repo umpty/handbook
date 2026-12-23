@@ -12,7 +12,7 @@ A template is a repository named `template-<stack>` that a new project is copied
 | `Makefile` | The targets below |
 | `.editorconfig`, `.gitignore` | |
 | `.github/logo.svg` | The umpty mark, replaced per project |
-| `.github/dependabot.yml` | Weekly grouped updates with a seven day cooldown for the package ecosystem and for `github-actions`, ignoring `umpty/*` |
+| `.github/dependabot.yml` | Weekly updates with a seven day cooldown for the package ecosystem, the toolchain where Dependabot knows it, and `github-actions`, ignoring `umpty/*`. Two groups: `minor` for minor and patch updates, `security` for security updates. A major update is a pull request of its own |
 | `.github/workflows/ci.yml` | See below |
 | `.github/workflows/release.yml` | See below |
 | `.github/managed` | The paths the template owns, one per line |
@@ -23,13 +23,24 @@ Configuration files carry no comments.
 
 ## Managed files
 
-A project does not edit the paths in `.github/managed`. `scripts/sync-project` overwrites them with the current template.
+A project does not edit the paths in `.github/managed`. `scripts/sync-project` overwrites them with the current template, and removes a managed path that the template dropped.
 
 - Settings that define the standard live in a managed file wherever the tool accepts one: lint, type check and test configuration, the toolchain pin, the workflows, the `Makefile`.
 - The manifest, the lockfile, the sample code, `README.md` and `CONTRIBUTING.md` belong to the project and are never managed.
 - A project that must change a managed path lists it in `.github/unmanaged`, one path per line, and gives the reason in `CONTRIBUTING.md`. The sync skips it.
 - Project specific make targets and variables go in `project.mk`, which the `Makefile` includes last.
 - `.github/template` in a project names the stack it came from. `scripts/new-project` writes it.
+- A managed file never contains the description of the project.
+- The pins of actions and of the toolchain move in the template and reach a project through the sync. In a project Dependabot opens pull requests for packages only: the rename sets `open-pull-requests-limit: 0` on the other ecosystems, which leaves security updates on. A project that takes over a workflow also takes over `.github/dependabot.yml` and removes that line for `github-actions`.
+
+## Two stacks in one repository
+
+The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template without `.github/`, with its own `Makefile`. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
+
+- `ci.yml` calls the workflow of the second stack with `directory` set, as one more job that `gate` needs.
+- `release.yml` calls it the same way before the build.
+- `.github/dependabot.yml` gets an entry for the second package ecosystem in that directory.
+- `make check` at the root runs the check of both, through `project.mk`.
 
 ## Make targets
 
@@ -97,5 +108,5 @@ Runs on a `v*` tag.
 ## Changing the standard
 
 1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
-2. A new requirement reaches existing projects through `scripts/sync-project`. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
+2. A new requirement reaches existing projects through `scripts/sync-all`, which opens a pull request in every project that is behind. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
 3. `umpty/.github` is the one place that can break every project at once. Only the owner writes to it, and every change to it is run against one template before it is merged.

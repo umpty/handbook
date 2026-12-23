@@ -69,6 +69,8 @@ git ls-files -z | while IFS= read -r -d '' path; do
 done
 find . -type d -empty -not -path './.git/*' -delete
 
+perl -0pi -e 's/(  - package-ecosystem: (?:github-actions|rust-toolchain|dotnet-sdk)\n    directory: [^\n]*\n)/$1    open-pull-requests-limit: 0\n/g' .github/dependabot.yml
+
 if [ "$lock" = true ]; then
   make lock
 fi

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+branch=sync-template
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+failed=0
+
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name,isTemplate --jq '.[] | select(.isTemplate | not) | .name')
+
+for name in $repos; do
+  repo="umpty/$name"
+  if ! gh api "repos/$repo/contents/.github/template" --silent 2> /dev/null; then
+    continue
+  fi
+  gh repo clone "$repo" "$work/$name" -- --quiet
+  if ! changes=$("$here/sync-project" "$work/$name"); then
+    echo "$name: failed"
+    failed=1
+    continue
+  fi
+  if [ -z "$changes" ]; then
+    echo "$name: up to date"
+    continue
+  fi
+  git -C "$work/$name" switch --quiet --create "$branch"
+  git -C "$work/$name" add --all
+  git -C "$work/$name" commit --quiet --message "Sync with the template"
+  git -C "$work/$name" push --quiet --force origin "$branch"
+  url=$(gh pr list --repo "$repo" --head "$branch" --json url --jq '.[0].url // empty')
+  if [ -z "$url" ]; then
+    url=$(gh pr create --repo "$repo" --head "$branch" --title "Sync with the template" --body "Brings the managed files up to date with the current template.")
+  fi
+  echo "$name: $url"
+done
+
+exit "$failed"

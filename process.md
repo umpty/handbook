@@ -79,5 +79,5 @@ An issue states the observed behaviour, the expected behaviour and how to reprod
 ## Maintenance
 
 - A new issue gets a label and an answer within a week. Data loss and security reports come before all other work.
-- Dependabot pull requests are merged in the week they open.
-- A project that falls behind the standard is brought back with `scripts/sync-project`.
+- Once a week the owner runs `scripts/sync-all`, which opens a pull request in every project that is behind its template, and then `scripts/merge-updates`, which merges those and the minor dependency updates that are green, in every repository.
+- What `merge-updates` lists as needing a person is handled the same week: a major update, a security update, or an update whose checks are red. Read the release notes of a major update before merging it.

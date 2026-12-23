@@ -44,6 +44,8 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/new-project <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the private repository, pushes and applies the settings |
 | `scripts/rename-project <directory> <name> "<description>"` | The rename step on its own. Used by the other scripts |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
+| `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
+| `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |
 

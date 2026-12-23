@@ -20,26 +20,39 @@ if [ ! -f .github/template ]; then
 fi
 
 stack=$(head -n 1 .github/template)
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-name=${repo#*/}
-description=$(gh repo view --json description --jq .description)
+name=$(gh repo view --json name --jq .name)
 
 fresh=$(mktemp -d)
 trap 'rm -rf "$fresh"' EXIT
 gh repo clone "umpty/template-$stack" "$fresh/template" -- --quiet --depth 1
-"$here/rename-project" --no-lock "$fresh/template" "$name" "$description"
+"$here/rename-project" --no-lock "$fresh/template" "$name" "A project"
+
+owned() {
+  [ -f .github/unmanaged ] && grep -qxF -- "$1" .github/unmanaged
+}
 
 while IFS= read -r path || [ -n "$path" ]; do
-  if [ -f .github/unmanaged ] && grep -qxF "$path" .github/unmanaged; then
-    echo "sync-project: skipped $path, owned by the project" >&2
-    continue
-  fi
   if [ ! -f "$fresh/template/$path" ]; then
     echo "sync-project: the template lists $path but does not have it" >&2
     exit 1
   fi
+done < "$fresh/template/.github/managed"
+
+if [ -f .github/managed ]; then
+  while IFS= read -r path || [ -n "$path" ]; do
+    if [ -f "$path" ] && [ ! -e "$fresh/template/$path" ] && ! owned "$path"; then
+      rm -- "$path"
+    fi
+  done < .github/managed
+fi
+
+while IFS= read -r path || [ -n "$path" ]; do
+  if owned "$path"; then
+    echo "sync-project: skipped $path, owned by the project" >&2
+    continue
+  fi
   mkdir -p "$(dirname "$path")"
-  cp "$fresh/template/$path" "$path"
+  cp -p "$fresh/template/$path" "$path"
 done < "$fresh/template/.github/managed"
 
 git status --short
