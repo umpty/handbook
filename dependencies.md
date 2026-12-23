@@ -41,6 +41,7 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
   | Go | `go get <module>@<version>`, then `make lock COOLDOWN=0` |
   | PHP | `COMPOSER_POLICY_COOLDOWN_PERIOD=0 composer update <name>` |
   | C# | The exact version in `Directory.Packages.props`, then `make lock` |
+  | Kotlin | The exact version in `gradle/libs.versions.toml`, then `make lock` |
 - Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
 
 ## Provenance
