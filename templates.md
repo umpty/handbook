@@ -86,7 +86,7 @@ Third party actions are pinned to a commit with the version as a trailing commen
 
 Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 
-- `repo` calls `repo.yml`: secret scan, workflow audit, spelling, text rules, layout.
+- `repo` calls `repo.yml`: secret scan, lint and audit of the workflows, spelling, text rules, layout.
 - `check` calls the language workflow on every system in `.github/platforms`. A private repository uses Linux only, because the others cost money there, and meets the rest at the release.
 - `gate` needs both and fails unless both succeeded. It is the one status check a public repository requires, so its name never changes.
 
@@ -120,4 +120,4 @@ An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` f
 1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
 2. A new requirement reaches existing projects through `scripts/sync-all`, which opens a pull request in every project that is behind. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
 3. Once a month the versions that nothing moves by itself are moved by hand, to releases that are at least seven days old: the tools with a checksum in a `Makefile`, the Go and Swift versions, and gitleaks in `repo.yml`.
-4. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, the nightly worker leaves dependency updates in them to a person, and a change to a shared workflow is run against one template before it is merged.
+4. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, the nightly worker leaves dependency updates in them to a person, and a change to a shared workflow goes through a pull request and is run against one template before it is merged: a branch of the template points `uses:` at the branch of the change.

@@ -24,6 +24,11 @@ for tool in typos zizmor; do
     chmod +x "$RUNNER_TEMP/bin/$tool"
   fi
 done
+if ! command -v actionlint > /dev/null; then
+  command -v uvx > /dev/null || { echo "check-repo: install actionlint or uv" >&2; exit 1; }
+  printf '#!/bin/sh\nexec uvx --quiet --from actionlint-py --with shellcheck-py actionlint "$@"\n' > "$RUNNER_TEMP/bin/actionlint"
+  chmod +x "$RUNNER_TEMP/bin/actionlint"
+fi
 export PATH="$RUNNER_TEMP/bin:$PATH"
 
 gh api repos/umpty/.github/contents/.github/workflows/repo.yml --jq .content | base64 --decode > "$RUNNER_TEMP/repo.yml"
