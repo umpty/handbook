@@ -5,6 +5,7 @@
 - uv 0.14 or newer for environments, dependencies and builds. `uv.lock` is committed, and uv does not lock a release that is less than seven days old.
 - The newest Python with bugfix support, pinned in `.python-version`. `requires-python` names the same version, because that is the one CI runs.
 - ruff formats and lints, mypy checks types, pytest runs tests with a coverage floor, deptry finds unused and undeclared dependencies, pip-audit checks for vulnerabilities.
+- `make audit` also checks the license of everything that ships. It reads names, not logic: a package under a combination such as `MIT AND GPL-3.0` passes, so look at the license when adding one.
 - Their settings live in `ruff.toml`, `mypy.ini`, `pytest.toml` and `.coveragerc`, which the template owns.
 
 ## Types

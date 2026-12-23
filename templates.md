@@ -50,7 +50,7 @@ The root holds the main stack and is the one that is synced. The second part liv
 | `make fmt` | Formats in place and applies safe fixes |
 | `make lint` | Format check, linter with warnings as errors, type check or compile, unused dependency check where a tool exists |
 | `make test` | Tests with a line coverage floor of `COVERAGE`, 90 by default |
-| `make audit` | Fails on a known vulnerability in a dependency |
+| `make audit` | Fails on a known vulnerability in a dependency, and on a runtime dependency whose license is not on the list in [dependencies.md](dependencies.md#licenses). Where the bill of materials holds licenses, `.github/licenses.jq` of `template-ts` checks it |
 | `make lock` | Brings the lockfile in line with the manifest. Never upgrades a dependency that is already locked |
 | `make build` | Builds what a release ships, into the place the release workflow reads |
 | `make sbom` | Writes a CycloneDX bill of materials of the locked runtime dependencies, as `<name>.cdx.json`, next to what `make build` produced |
