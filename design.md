@@ -58,7 +58,7 @@ Every project with an interface defines these as named tokens in one file before
 - Every component has all its states: default, hover, focus, active, selected, disabled, read only, loading, error.
 - Use the native element when one exists. A custom widget follows the keyboard pattern of the ARIA Authoring Practices Guide.
 - Focus is always visible.
-- Targets are at least 48 pixels on touch screens and 24 with a pointer. A smaller visible control gets its target from padding. Targets do not overlap.
+- Targets are at least 48 pixels on touch screens and 24 with a pointer. A smaller visible control gets its target from padding. Targets do not overlap. Objects on a canvas may be smaller when zooming in makes them large enough and the keyboard reaches them.
 - A dialog takes focus, keeps it, closes on Escape and returns focus to what opened it.
 - A notification that reports an error stays until dismissed and is announced to assistive technology.
 
@@ -71,7 +71,7 @@ Every project with an interface defines these as named tokens in one file before
 
 ## Responsive
 
-- Reflows at 320 pixels wide and at 400 percent zoom without horizontal scrolling.
+- Reflows at 320 pixels wide and at 400 percent zoom without horizontal scrolling. A canvas that needs two dimensions, such as a timeline, a map or a drawing, scrolls inside its own area. A desktop editor states its smallest window instead.
 - A component responds to the space it has, not only to the window.
 - Long words, names and translations wrap or truncate by rule, with the full text reachable.
 

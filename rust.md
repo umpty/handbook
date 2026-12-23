@@ -26,14 +26,14 @@ In a workspace the tables move to `[workspace.lints]` and every crate sets `[lin
 |---|---|
 | Tool | `src/lib.rs` holds the logic, `src/main.rs` only parses arguments and calls it |
 | Application | Modules by feature under `src/`, integration tests under `tests/` |
-| Product | Workspace: `crates/<name>-core`, further crates per component, one binary crate. The version is set once in `[workspace.package]`, shared dependencies in `[workspace.dependencies]` |
+| Product | Workspace: `crates/<name>-core`, further crates per component, one binary crate. The version is set once in `[workspace.package]`, shared dependencies in `[workspace.dependencies]`. `scripts/new-project` creates it for a `product` |
 
 A path dependency on a crate that is published also carries its `version`. A crate that is not published sets `publish = false`.
 
 ## Errors
 
 - Libraries define their own error enum with `thiserror`. Binaries may use `anyhow` at the top level.
-- `unwrap` and `expect` are for tests and for cases that are provably impossible, with the proof in the message.
+- `unwrap` and `expect` are for tests and for cases that are provably impossible, with the proof in the message. The linter allows `unwrap` in a test function only: a helper in `tests/` uses `expect`.
 - No `panic!` on input from outside.
 - A program writes to stdout through a locked handle and treats a broken pipe as the end of output. `println!` panics on it.
 
@@ -44,7 +44,7 @@ Denied by default. A project that needs it (FFI, audio callbacks, SIMD) does thi
 - Keeps it in one crate or one module, named for what it wraps, and marks that module `#[expect(unsafe_code, reason = "...")]`. Every other crate keeps `#![forbid(unsafe_code)]`.
 - Wraps every unsafe block in a safe interface.
 - Puts a `// SAFETY:` comment on every block stating why the invariants hold.
-- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library under AddressSanitizer: `RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target <host>`. Both go into `project.mk` as targets of their own, and into a job of their own that `gate` needs.
+- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library under AddressSanitizer: `RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target <host>`. Both go into `project.mk` as targets of their own that `test` depends on, as in `test: test-miri`, so CI runs them without a change to a workflow.
 
 ## Concurrency
 
@@ -66,6 +66,8 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 ## Tests
 
 - `make test` runs unit and integration tests under coverage, then the documentation tests.
+- Code that cannot run without hardware or a screen is named in `UNCOVERED` in `project.mk`, a pattern over file names: `UNCOVERED := crates/example-audio/src/device\.rs$$`. See [testing.md](testing.md#coverage).
+- Tests that compute a lot, such as signal processing, are optimized: `[profile.dev.package.<crate>]` with `opt-level = 3`, and `[profile.dev.package."*"]` with `opt-level = 2`.
 - All integration tests live in one crate, `tests/cli/main.rs`, with a module per subject. Every further crate links the whole program again and warns about helpers it does not use.
 - Fuzz targets live in a `fuzz/` crate outside the workspace and run with `cargo-fuzz` on nightly.
 - A published library checks its interface for breaking changes with `cargo-semver-checks` before a release.

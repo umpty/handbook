@@ -36,7 +36,7 @@ Most tests are unit tests. Every feature has at least one integration test that 
 
 `make test` fails below 90 percent line coverage, counted over every source file, also the ones no test loads. Some stacks hold branches and functions to the same floor. Coverage is a floor that catches untested code. It is not a goal, and a covered line is not a tested behaviour.
 
-The floor applies to the core of a project. A project where a large part cannot run headless, such as a graphical shell, sets `COVERAGE` in `project.mk`, states the reason in `CONTRIBUTING.md` and never goes below 80.
+The floor applies to the core of a project. A project where a large part cannot run headless, such as a graphical shell, sets `COVERAGE` in `project.mk`, states the reason in `CONTRIBUTING.md` and never goes below 80. In Rust it leaves the floor alone and names the files in `UNCOVERED`, each with its reason in `CONTRIBUTING.md`. Such a file is a thin shell: what can be decided without the hardware lives in the core and is tested there.
 
 The total hides the file that matters. The files where a fault costs the most (writing and deleting, parsing input, permissions, money, concurrency) are read in the report one by one, and what no test covers there is covered or explained in the pull request.
 

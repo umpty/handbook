@@ -4,7 +4,7 @@ The stack is chosen once, before the repository exists, and written into `docs/b
 
 ## 1. Where does it have to run?
 
-First ask whether it can run entirely in the browser. If it can, it does: nobody has to install or update it. See [web.md](web.md).
+First ask whether it can run entirely in the browser. If it can, it does: nobody has to install or update it. See [web.md](web.md). Answer for everything the project is meant to become, not for its first version. It cannot when it needs an audio device at low latency, plugins from others, or free access to files and devices.
 
 | It runs | Stack |
 |---|---|

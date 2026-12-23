@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: split-rust <directory>" >&2
+  exit 2
+fi
+
+cd "$1"
+name=$(sed -n 's/^name = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
+if [ -z "$name" ] || [ ! -f src/lib.rs ] || [ ! -f src/main.rs ]; then
+  echo "split-rust: $1 is not a fresh Rust project" >&2
+  exit 1
+fi
+description=$(sed -n 's/^description = "\(.*\)"$/\1/p' Cargo.toml)
+snake=${name//-/_}
+
+mkdir -p "crates/$name-core/src" "crates/$name/src"
+git mv src/lib.rs "crates/$name-core/src/lib.rs"
+git mv src/main.rs "crates/$name/src/main.rs"
+git mv tests "crates/$name/tests"
+rmdir src
+perl -pi -e "s/\\b${snake}::/${snake}_core::/g" "crates/$name/src/main.rs"
+
+manifest() {
+  cat <<TOML
+[package]
+name = "$1"
+description = "$2"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+$3
+[lints]
+workspace = true
+TOML
+}
+
+manifest "$name-core" "Core of $name" '' > "crates/$name-core/Cargo.toml"
+manifest "$name" "$description" "$name-core.workspace = true
+" > "crates/$name/Cargo.toml"
+
+NAME=$name perl -0pi -e '
+  s/^\[package\]\n/[workspace]\nresolver = "3"\nmembers = ["crates\/*"]\n\n[workspace.package]\n/;
+  s/^(?:name|description) = .*\n//mg;
+  s/^\[dependencies\]\n/[workspace.dependencies]\n$ENV{NAME}-core = { path = "crates\/$ENV{NAME}-core" }\n/m;
+  s/^\[lints\./[workspace.lints./mg;
+' Cargo.toml
+make lock
