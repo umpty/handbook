@@ -35,7 +35,7 @@ A project does not edit the paths in `.github/managed`. `scripts/sync-project` o
 
 ## Two stacks in one repository
 
-The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template without `.github/`, with its own `Makefile`. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
+The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template with its own `Makefile` and without `.github/`, except the license files in there that the `Makefile` uses. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
 
 - `ci.yml` calls the workflow of the second stack with `directory` set, as one more job that `gate` needs.
 - `release.yml` calls it the same way before the build.
