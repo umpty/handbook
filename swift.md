@@ -20,7 +20,7 @@ The template sets these in `Package.swift` for every target:
 
 `.swift-format` adds to the default rules: no force unwrap, no `try!`, no implicitly unwrapped optionals, a documentation comment on every public declaration, early exits, no leading underscores.
 
-These settings can only live in `Package.swift`, which belongs to the project. A project that removes one says why in `CONTRIBUTING.md`.
+The compiler settings can only live in `Package.swift`, which belongs to the project. A project that removes one says why in `CONTRIBUTING.md`.
 
 ## Layout
 
@@ -97,7 +97,7 @@ The template is a package. An application for macOS or iOS adds:
 
 - **Xcode project.** `<Name>.xcodeproj` with the application target: the `@main` type, assets, `Info.plist` and entitlements, nothing else. The package of the template becomes its local dependency. The shared scheme is committed. Build settings live in `.xcconfig` files with the same strictness: Swift 6 language mode, `SWIFT_TREAT_WARNINGS_AS_ERRORS`, the upcoming features.
 - **Version.** `MARKETING_VERSION` is the version the tag is checked against.
-- **Checks.** `make lint` and `make test` keep running on the package. `make test` adds `xcodebuild test` for what needs the application. The coverage floor follows [testing.md](testing.md#coverage).
-- **macOS runners.** `ci.yml` passes `os: '["macos-latest"]'`, and the release builds on macOS only. A macOS minute costs ten times a Linux minute on a private repository, so whatever does not import an Apple framework stays in a package that is checked on Linux.
+- **Checks.** `make lint` and `make test` keep running on the package. `project.mk` adds `xcodebuild test` for what needs the application. The coverage floor follows [testing.md](testing.md#coverage).
+- **macOS runners.** `ci.yml` passes `os: '["macos-latest"]'`, the release builds on macOS only, and both workflows are listed in `.github/unmanaged`. A macOS minute costs ten times a Linux minute on a private repository, so whatever does not import an Apple framework stays in a package that is checked on Linux.
 - **Signing.** A Developer ID certificate for distribution outside the App Store, an App Store Connect key for the store. Both are secrets of a `release` environment, imported into a temporary keychain that the job deletes. Hardened runtime and App Sandbox are on, entitlements are the minimum.
 - **Notarization.** Everything distributed outside the App Store is notarized with `xcrun notarytool submit --wait` and stapled with `xcrun stapler staple`. The release artifact is the stapled disk image or archive. The same holds for a command line tool once it is distributed to others.
