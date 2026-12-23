@@ -88,14 +88,20 @@ Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 - `check` calls the language workflow.
 - `gate` needs both and fails unless both succeeded. It is the one status check a public repository requires, so its name never changes.
 
+## tag.yml
+
+Runs on every push to `main` and does nothing unless the title of the merged commit is `Release vX.Y.Z`. Then it creates the tag and starts `release.yml` for it.
+
 ## release.yml
 
-Runs on a `v*` tag.
+Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 
 1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
-2. `build` has read access only. It fails unless the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and `make sbom` and uploads the result as an artifact.
-3. `release` runs no project code. It downloads the artifact, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes, all artifacts and the bill of materials in one step. A tag with a hyphen becomes a prerelease.
+2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and `make sbom` and uploads the result as an artifact. In a stack without a version in the manifest, the tag is the version and the build stamps it into the program.
+3. `release` runs no project code. It downloads the artifact, writes `checksums.txt`, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all files in one step. A version with anything after the third number becomes a prerelease. For any other version it moves the `release` branch to the tag.
 4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing.
+
+An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
 
 ## Adding a template
 

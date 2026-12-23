@@ -67,7 +67,7 @@ If a requirement is unclear and the choice is expensive to reverse, ask the owne
 ## Commits and branches
 
 - `main` always passes `make check`.
-- While a repository is private and has no release, small changes may go straight to `main`. From the first release, or from the moment it is public, every change goes through a pull request with green CI and is squash merged. A public repository enforces this.
+- Every change goes through a pull request and is squash merged once `gate` is green. A public repository enforces this and merges by itself: `gh pr create --fill`, read the diff, then `gh pr merge --auto --squash`. In a private repository without a release, small changes may go straight to `main`.
 - A pull request is read by someone who did not write it whenever a second contributor is active. Where there is none, the author reads the whole diff on the pull request page after CI is green, against the Done list, and says so in the pull request.
 - One change per commit. A commit message is one short imperative line: `Fix retry on timeout`. Add a body only when the reason is not obvious from the diff.
 - Branch names are short and describe the change: `retry-timeout`.
@@ -79,5 +79,6 @@ An issue states the observed behaviour, the expected behaviour and how to reprod
 ## Maintenance
 
 - A new issue gets a label and an answer within a week. Data loss and security reports come before all other work.
-- Once a week the owner runs `scripts/sync-all`, which opens a pull request in every project that is behind its template, and then `scripts/merge-updates`, which merges those and the minor dependency updates that are green, in every repository.
-- What `merge-updates` lists as needing a person is handled the same week: a major update, a security update, or an update whose checks are red. Read the release notes of a major update before merging it.
+- Workers do the routine, every night, from `maintain.yml` in `umpty/.github`: they open a pull request in every project that is behind its template, merge those and the minor dependency updates that are green, and bring the Homebrew formulas up to date.
+- What they cannot decide ends up in one issue in `umpty/.github`, titled `Needs a person`: a major update, a security update, or a change whose checks are red. It is handled the same week. Read the release notes of a major update before merging it.
+- `scripts/maintain` does the same by hand.

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-owner=$(gh api user --jq .login)
-export owner
+bot=${UMPTY_BOT:-}
+if [ -n "$bot" ]; then
+  export author="app/$bot" committer="${bot}[bot]"
+else
+  author=$(gh api user --jq .login)
+  export author committer=$author
+fi
 
 # shellcheck disable=SC2016 # jq expands these, not the shell
 filter='
@@ -12,7 +17,7 @@ filter='
   | ([$checks[] | select((.conclusion // .state) | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not)] | length == 0) as $clean
   | ([.commits[].authors[].login] | unique) as $authors
   | ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and $authors == ["dependabot[bot]"]) as $update
-  | (.headRefName == "sync-template" and .author.login == env.owner and $authors == [env.owner]) as $sync
+  | (.headRefName == "sync-template" and .author.login == env.author and $authors == [env.committer]) as $sync
   | if .isCrossRepository or .isDraft then empty
     elif ($update or $sync) and $gate and $clean then "merge \(.number) \(.headRefOid) \(.title)"
     elif $update or $sync then "wait \(.number) \(.headRefOid) \(.title)"

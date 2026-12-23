@@ -39,6 +39,10 @@ What the first release does.
 
 What it will not do.
 
+## Updates
+
+How a user installs this and how they update it, from the table in [updates.md](https://github.com/umpty/handbook/blob/main/updates.md). What is stored, and how it migrates.
+
 ## Budgets
 
 | Budget | Target | Measured by |

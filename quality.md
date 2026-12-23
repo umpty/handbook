@@ -11,9 +11,10 @@ The checks keep bad work out. They do not make good work. This is the bar a rele
 5. **It fails well.** Wrong input, missing files, no network, no permission: each gives a clear message and leaves nothing broken.
 6. **It looks deliberate.** Output, screens, documentation and the repository page are consistent and finished. Nothing is default, placeholder or left over.
 7. **It is safe to run.** [security.md](security.md) holds, and the defaults are the safe ones.
-8. **It can be continued by someone else.** The repository alone is enough to understand it and carry on.
+8. **It updates without trouble.** One command brings any earlier version to this one with everything intact. See [updates.md](updates.md).
+9. **It can be continued by someone else.** The repository alone is enough to understand it and carry on.
 
-A release that misses one of these is not released. Cut scope until it meets all eight.
+A release that misses one of these is not released. Cut scope until it meets all nine.
 
 ## Review passes
 

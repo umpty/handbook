@@ -40,7 +40,7 @@ Clone the handbook once. Then, from the directory that will contain the project,
 
 The description is the one sentence purpose, without a final period, quotes, backslashes or angle brackets. It becomes the repository description, the manifest description and the first line of the README.
 
-The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. The result is a private repository with the checks, the release workflow and the settings in place.
+The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. The result is a public repository with the checks, the workers and the protections in place. See [releases.md](releases.md#in-public-from-the-start) for what that asks, and for the reasons to add `--private`.
 
 ## 5. Before the first feature
 
@@ -57,6 +57,6 @@ The first slice is not a release: its artifact is built with `make build` and in
 
 Every slice after that adds one capability, complete with tests, and leaves `make check` green. A project is never more than one slice away from a working state. The sample code from the template is deleted in the slice that makes it unused. See [process.md](process.md).
 
-## 7. Go public and release
+## 7. Release
 
-A release meets the bar in [quality.md](quality.md). A project goes public when it does what its README says, and its first public release follows. See [releases.md](releases.md).
+A release meets the bar in [quality.md](quality.md). Merging a pull request titled `Release v0.1.0` does the rest. See [releases.md](releases.md) and, for how users get the next version, [updates.md](updates.md).

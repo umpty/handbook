@@ -16,7 +16,7 @@ fail() {
 
 command -v gitleaks > /dev/null || fail "gitleaks is not installed"
 
-for shared in .github handbook; do
+for shared in .github handbook install; do
   if [ "$name" != "$shared" ] && [ "$(gh api "repos/umpty/$shared" --jq .visibility)" != public ]; then
     fail "umpty/$shared must be public first. A public repository cannot call a workflow in a private one"
   fi
@@ -47,69 +47,6 @@ gh run list --repo "$repo" --limit 1000 --json databaseId --jq '.[].databaseId' 
 
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
 
-gh api -X PUT "repos/$repo/vulnerability-alerts"
-gh api -X PUT "repos/$repo/automated-security-fixes"
-gh api -X PUT "repos/$repo/private-vulnerability-reporting"
-
-gh api -X PATCH "repos/$repo" --silent --input - <<'JSON'
-{
-  "security_and_analysis": {
-    "secret_scanning": { "status": "enabled" },
-    "secret_scanning_push_protection": { "status": "enabled" }
-  }
-}
-JSON
-
-gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=configured ||
-  echo "publish: code scanning has no default setup for this repository" >&2
-
-rulesets=$(gh api "repos/$repo/rulesets" --jq '.[].name')
-
-if ! grep -qx main <<< "$rulesets"; then
-  gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
-{
-  "name": "main",
-  "target": "branch",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
-  "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    { "type": "required_linear_history" },
-    { "type": "required_signatures" },
-    {
-      "type": "pull_request",
-      "parameters": {
-        "required_approving_review_count": 0,
-        "dismiss_stale_reviews_on_push": true,
-        "require_code_owner_review": false,
-        "require_last_push_approval": false,
-        "required_review_thread_resolution": true,
-        "allowed_merge_methods": ["squash"]
-      }
-    },
-    {
-      "type": "required_status_checks",
-      "parameters": {
-        "strict_required_status_checks_policy": false,
-        "required_status_checks": [{ "context": "gate", "integration_id": 15368 }]
-      }
-    }
-  ]
-}
-JSON
-fi
-
-if ! grep -qx tags <<< "$rulesets"; then
-  gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
-{
-  "name": "tags",
-  "target": "tag",
-  "enforcement": "active",
-  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
-  "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }]
-}
-JSON
-fi
+"$(cd "$(dirname "$0")" && pwd)/protect" "$name"
 
 echo "https://github.com/$repo"

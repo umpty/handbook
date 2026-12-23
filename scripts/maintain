@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+title="Needs a person"
+
+"$here/sync-all" | tee "$work/sync" || true
+"$here/merge-updates" | tee "$work/merge" || echo "merge-updates failed" >> "$work/merge"
+
+if gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 2> /dev/null; then
+  "$here/update-tap" "$work/tap"
+  cd "$work/tap"
+  git add --all
+  if ! git diff --cached --quiet; then
+    git commit --quiet --message "Update formulas"
+    git push --quiet
+  fi
+fi
+
+{ grep -E ': failed$' "$work/sync" || true
+  grep -E 'needs a person|not green|could not be merged|failed' "$work/merge" || true
+} | sed 's/^/- /' > "$work/open"
+
+number=$(gh issue list --repo umpty/.github --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+if [ -s "$work/open" ]; then
+  if [ -n "$number" ]; then
+    gh issue edit "$number" --repo umpty/.github --body-file "$work/open"
+  else
+    gh issue create --repo umpty/.github --title "$title" --body-file "$work/open"
+  fi
+elif [ -n "$number" ]; then
+  gh issue close "$number" --repo umpty/.github
+fi

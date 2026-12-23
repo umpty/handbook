@@ -21,7 +21,9 @@ How umpty software is built. Every repository follows it. Where a project has to
 | [design.md](design.md) | How do screens look? |
 | [writing.md](writing.md) | How are READMEs, docs and commits written? |
 | [quality.md](quality.md) | What is the bar for a release? |
-| [releases.md](releases.md) | How does a version ship, and how does a project go public? |
+| [web.md](web.md) | When does it run in the browser, and how is it published? |
+| [updates.md](updates.md) | How does a user get the next version without trouble? |
+| [releases.md](releases.md) | How does a version ship, and what does working in public ask? |
 
 Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md).
 
@@ -41,11 +43,14 @@ For maintainers of the standard itself: [templates.md](templates.md).
 
 | Script | Does |
 |---|---|
-| `scripts/new-project <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the private repository, pushes and applies the settings |
+| `scripts/new-project [--private] <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the public repository, pushes and protects it |
 | `scripts/rename-project <directory> <name> "<description>"` | The rename step on its own. Used by the other scripts |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
 | `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
+| `scripts/protect <name>` | Applies the settings and protections of a repository. Safe to run again |
+| `scripts/maintain` | What the nightly worker runs: `sync-all`, `merge-updates` and `update-tap`, and one issue with what is left |
+| `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |
 

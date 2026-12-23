@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: update-tap <directory>" >&2
+  exit 2
+fi
+
+mkdir -p "$1/Formula"
+formulas=$(cd "$1/Formula" && pwd)
+
+build() {
+  local file="$name-$tag-$1.tar.gz" sum
+  sum=$(awk -v file="$file" '$2 == file { print $1 }' <<< "$sums")
+  if [ -z "$sum" ]; then
+    return 1
+  fi
+  printf '%surl "https://github.com/umpty/%s/releases/download/%s/%s"\n' "$2" "$name" "$tag" "$file"
+  printf '%ssha256 "%s"\n' "$2" "$sum"
+}
+
+system_block() {
+  local os=$1 universal arm intel
+  if universal=$(build "$os-universal" "    "); then
+    printf '\n  on_%s do\n%s\n  end\n' "$os" "$universal"
+    return
+  fi
+  arm=$(build "$os-aarch64" "      ") || arm=
+  intel=$(build "$os-x86_64" "      ") || intel=
+  if [ -z "$arm$intel" ]; then
+    return
+  fi
+  printf '\n  on_%s do\n' "$os"
+  if [ -n "$arm" ]; then
+    printf '    on_arm do\n%s\n    end\n' "$arm"
+  fi
+  if [ -n "$intel" ]; then
+    printf '    on_intel do\n%s\n    end\n' "$intel"
+  fi
+  printf '  end\n'
+}
+
+gh repo list umpty --no-archived --visibility public --limit 1000 --json name,description,isTemplate,licenseInfo \
+  --jq '.[] | select(.isTemplate | not) | [.name, (.licenseInfo.key // "mit"), .description] | @tsv' |
+  while IFS=$'\t' read -r name license description; do
+    tag=$(gh api "repos/umpty/$name/releases/latest" --jq .tag_name 2> /dev/null) || continue
+    sums=$(gh release download "$tag" --repo "umpty/$name" --pattern checksums.txt --output - 2> /dev/null) || continue
+    blocks=$(system_block macos; system_block linux)
+    if [ -z "$blocks" ]; then
+      continue
+    fi
+    class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
+    license=$(gh api "licenses/$license" --jq .spdx_id)
+    cat > "$formulas/$name.rb" <<RUBY
+class $class < Formula
+  desc "$description"
+  homepage "https://github.com/umpty/$name"
+  license "$license"
+$blocks
+
+  def install
+    bin.install Dir["*"].select { |file| File.file?(file) && File.executable?(file) }
+  end
+
+  test do
+    system bin/"$name", "--version"
+  end
+end
+RUBY
+    echo "$name $tag"
+  done

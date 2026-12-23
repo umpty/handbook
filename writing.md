@@ -7,7 +7,7 @@ Every README has this shape, in this order:
 1. The logo, 72 pixels: `<img src=".github/logo.svg" width="72" height="72" alt="">`
 2. The name as the only top level heading.
 3. One sentence: what it does and for whom.
-4. **Install.** A command that works when copied.
+4. **Install and update.** One command each, that work when copied. See [updates.md](updates.md).
 5. **Usage.** The shortest real example, then the common ones.
 6. **Configuration**, when there is any.
 7. **Development.** `make check` and a link to `CONTRIBUTING.md`.

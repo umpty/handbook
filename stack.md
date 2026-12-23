@@ -4,9 +4,12 @@ The stack is chosen once, before the repository exists, and written into `docs/b
 
 ## 1. Where does it have to run?
 
+First ask whether it can run entirely in the browser. If it can, it does: nobody has to install or update it. See [web.md](web.md).
+
 | It runs | Stack |
 |---|---|
-| In a browser | `ts` |
+| Entirely in the browser: a tool, a game, a site | `web` |
+| In a browser, with a server of its own | `web` for the front, the server by step 3 |
 | As an application on Apple platforms only | `swift` |
 | As an Android application | `kotlin` |
 | On shared PHP hosting, or inside an existing PHP system | `php` |
@@ -52,7 +55,8 @@ Check the license of that library against [dependencies.md](dependencies.md#lice
 | `rust` | Speed, memory safety, one static binary, correctness under concurrency | Slower to write, long compile times, young interface toolkits |
 | `go` | Network services, simple concurrency, fast builds, static binaries | Garbage collector pauses, a thin type system, weak for interfaces |
 | `python` | Breadth of libraries, speed of writing, data and security tooling | Slow at runtime, needs an interpreter on the machine, packaging |
-| `ts` | Browsers, shared types across front and back end, a huge ecosystem | A deep dependency tree, a runtime to ship, no hard timing |
+| `web` | Runs everywhere, nothing to install or update, free hosting | No server, no secrets, only what the browser allows |
+| `ts` | Node tools and services, shared types across front and back end, a huge ecosystem | A deep dependency tree, a runtime to ship, no hard timing |
 | `cpp` | Existing native ecosystems, plugin formats, vendor kits | No memory safety, slow builds, dependency management |
 | `swift` | Native Apple applications | Apple platforms only in practice |
 | `kotlin` | Android, the JVM ecosystem | A virtual machine to ship, start time |

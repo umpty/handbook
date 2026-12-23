@@ -12,17 +12,14 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 
 ## Shipping a version
 
-1. The bar in [quality.md](quality.md) is met, its review passes are done, and `main` is green. The repository is public if users are meant to install this release.
-2. The first release is `0.1.0`, the version the template starts with. For every later release set the version in the manifest, run `make lock` and merge that as a pull request titled `Release vX.Y.Z`.
-3. Tag the commit on `main`, never a commit on a branch:
-   ```sh
-   git switch main && git pull --ff-only && git tag vX.Y.Z && git push origin vX.Y.Z
-   ```
-4. Watch the release workflow to the end. Install with the command in the README on a machine that never built the project, and run it.
+1. The bar in [quality.md](quality.md) is met and its review passes are done.
+2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A stack without a version in its manifest (Go, Swift, PHP) needs no change: the pull request updates what the README says about the version, or is an empty commit.
+3. Merge it. The rest happens by itself: the merge is tagged, everything is checked again, built, released and, where that applies, published.
+4. Install with the command in the README on a machine that never built the project, and run it. Update an older installation the same way. See [updates.md](updates.md#proof).
 
-The workflow is described in [templates.md](templates.md#releaseyml). The page of each language says which artifacts it ships.
+The workflows are described in [templates.md](templates.md#releaseyml). The page of each language says which artifacts it ships.
 
-If the workflow fails before the GitHub release exists, delete the tag, fix the cause and tag again. Once a GitHub release or a registry upload exists the version is spent: fix forward.
+If the workflow fails before the GitHub release exists, delete the tag, fix the cause and merge a release pull request again. Once a GitHub release or a registry upload exists the version is spent: fix forward.
 
 ## Publishing to a registry
 
@@ -46,29 +43,27 @@ gh attestation verify <file> --repo umpty/<name>
 
 A published version is never replaced. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
 
-## Going public
+## In public from the start
 
-A project goes public when it does what its README says and is ready for its first public release. Before that:
+A project is public from its first commit. That makes every worker, on every system, free of charge, and turns on the protections that only exist for public repositories. `scripts/protect` applies them, and `scripts/new-project` calls it:
 
-- `umpty/.github` and `umpty/handbook` are public. A public repository cannot call a workflow in a private one.
-- Everything in [security.md](security.md#before-going-public) holds.
-- README, license and logo are final. Nothing in the repository refers to private systems, people or data.
-- Every branch, tag, commit and pull request ever pushed is fit to be read by anyone. All of it becomes public, including what was force pushed away. A repository whose history had to be cleaned is published as a new repository.
+- `main`: no deletion, no force push, linear history, signed commits, changes only through a pull request with the `gate` check green, squash merged.
+- `release` and the `v*` tags: they never move back, and a released version cannot be changed or removed.
+- Secret scanning that blocks a push with a secret in it, code scanning, alerts and fixes for vulnerable dependencies, private vulnerability reporting.
+- The `release` environment, which only a `v*` tag can use.
+
+Working in public asks two things. Nothing private is ever committed, not even for a moment: assume everything pushed is copied within seconds. And until the first release the README says under its first sentence: `Not released yet.`
+
+## Starting private
+
+`scripts/new-project --private` is for a project that has a reason to wait: it depends on something that is not public, or its subject has to stay quiet for now. Such a project goes public with `scripts/publish <name>`. Before that:
+
+- `umpty/.github`, `umpty/handbook` and `umpty/install` are public. A public repository cannot call a workflow in a private one.
+- Everything in [security.md](security.md#before-going-public) holds. Nothing in the repository refers to private systems, people or data.
+- Every branch, tag, commit and pull request ever pushed is fit to be read by anyone, including what was force pushed away. A repository whose history had to be cleaned is published as a new repository.
 - CI on the latest commit of `main` is green.
 
-Then:
-
-```sh
-scripts/publish <name>
-```
-
-It refuses unless the conditions it can check hold, scans the complete history for secrets, deletes the existing workflow runs because their logs would become public, makes the repository public, and turns on what only exists for public repositories:
-
-- Branch rules on `main`: no deletion, no force push, linear history, signed commits, changes only through a pull request with the `gate` check green and squash merged.
-- Tag rules on `v*`: no deletion and no moving.
-- Secret scanning with push protection, code scanning, Dependabot alerts and security updates, private vulnerability reporting.
-
-From that moment every change, a release commit included, goes through a pull request.
+The script refuses unless the conditions it can check hold, scans the complete history for secrets, deletes the existing workflow runs because their logs would become public, makes the repository public and applies the protections.
 
 ## End of life
 
