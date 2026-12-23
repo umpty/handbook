@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: publish <name>" >&2
+  exit 2
+fi
+
+name=$1
+repo="umpty/$name"
+
+conclusion=$(gh run list --repo "$repo" --workflow ci --branch main --limit 1 --json conclusion --jq '.[0].conclusion')
+if [ "$conclusion" != success ]; then
+  echo "publish: the last ci run on main is not green" >&2
+  exit 1
+fi
+
+echo "This makes $repo public, including its full history."
+read -r -p "Type the repository name to continue: " answer
+if [ "$answer" != "$name" ]; then
+  echo "publish: cancelled" >&2
+  exit 1
+fi
+
+gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
+
+gh api -X PUT "repos/$repo/private-vulnerability-reporting"
+
+gh api -X PATCH "repos/$repo" --silent --input - <<'JSON'
+{
+  "security_and_analysis": {
+    "secret_scanning": { "status": "enabled" },
+    "secret_scanning_push_protection": { "status": "enabled" }
+  }
+}
+JSON
+
+gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=configured ||
+  echo "publish: code scanning has no default setup for this repository" >&2
+
+gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_linear_history" }
+  ]
+}
+JSON
+
+echo "https://github.com/$repo"

@@ -1,0 +1,37 @@
+# Dependencies
+
+## Adding one
+
+A dependency is code that ships under our name without our review. Add one only when all of these hold:
+
+- The standard library and the existing dependencies cannot do it in a reasonable amount of code.
+- It is maintained: recent releases, issues answered, more than one person able to publish.
+- Its license is on the allow list.
+- Its own dependency tree is small enough to look through.
+- It has no history of unfixed security problems.
+
+Small helpers are written, not imported. Large, hard problems (cryptography, compression, parsing of complex formats, rendering, audio I/O) are imported, not written.
+
+## Licenses
+
+| Allowed | Not allowed in an MIT project |
+|---|---|
+| MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, CC0-1.0, Unicode-3.0, MPL-2.0 | GPL, AGPL, LGPL, SSPL, any source available or non commercial license, anything without a license |
+
+Rust projects enforce the list through `deny.toml`. A project that needs a copyleft dependency is licensed to match from the start.
+
+## Versions
+
+- Lockfiles are committed and CI installs from them.
+- Dependabot opens grouped updates weekly, with a seven day cooldown on new releases. Updates are merged when CI is green, not left to pile up.
+- A failing `make audit` is fixed before other work continues: update, replace or remove.
+- Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
+
+## Provenance
+
+Everything in a repository must be ours to publish.
+
+- No code copied from proprietary, leaked or decompiled sources. No code copied from projects with an incompatible license.
+- Copied permissively licensed code keeps its notice, and the source is recorded.
+- A project that covers the same ground as an existing product is built from its public behaviour and documentation. It has its own name, its own interface design, its own assets and its own file formats, and does not use the other product's trademarks.
+- Fonts, icons, samples, images and sounds have a license that allows redistribution, and the license is recorded next to them.
