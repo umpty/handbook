@@ -55,6 +55,9 @@ A sine wave through the real output device with no dropouts at 64 samples, its f
 - **Undo across threads.** Edits change the document, then a new plan is compiled. The plan never mutates in place. Node state does, and is not part of undo.
 - **Waveforms and meters.** Precomputed overviews at several resolutions on worker threads. Drawing never touches the audio thread.
 - **Device changes.** Devices appear, disappear and change format while playing.
+- **Devices do not give what is asked.** A request for 64 samples can return 256, and a device keeps its own rate. The engine takes what it gets, and the interface shows it. The rate of a device is never changed without asking: other programs use it too.
+- **Playing and exporting start alike.** Both begin with fresh node state. What still rings from before would make them differ.
+- **Silence.** The device is paused when nothing sounds, or the application never becomes idle.
 - **Permissions.** macOS needs a microphone usage text, the audio input entitlement, and the library validation exception to load plugins signed by others.
 
 ## When the product is a plugin
@@ -73,9 +76,9 @@ The engine renders offline in tests: known input, expected output compared sampl
 
 ## Finished when
 
-- Zero dropouts in 30 minutes at 64 samples and 48 kHz with the reference project kept in the repository, on the reference machine named in `docs/architecture.md`, through the low latency driver path of each platform. The callback counts its own overruns.
+- Zero dropouts in 30 minutes at 64 samples and the rate of the device with the reference project kept in the repository, on the reference machine named in `docs/architecture.md`, through the low latency driver path of each platform. The callback counts its own late returns. What the system reports is counted apart, because some devices, monitors with speakers among them, report overloads that the callback did not cause. The kind of device is part of the result.
 - Worst case callback time in that run is under half the buffer duration.
-- Output does not depend on block size: the reference project rendered offline in blocks of 1, 64, 1024 and random sizes gives identical samples on one build. Real time output matches offline. Across platforms the difference stays within a stated tolerance. Third party plugins are excluded.
+- Output does not depend on block size: the reference project rendered offline in blocks of 1, 64, 1024 and random sizes gives identical samples on one build. Real time output matches offline. Across platforms it is identical too when the engine avoids the mathematical functions of the platform, and stays within a stated tolerance otherwise. Third party plugins are excluded.
 - A click recorded through a loopback cable lands on the sample it was played from, with a user offset for drivers that report wrong latency.
 - A plugin that crashes or hangs while scanning or processing leaves the project open and savable. This requires hosting out of process.
 - Event timing is sample accurate under tempo changes and looping, proven by a test on rendered output.

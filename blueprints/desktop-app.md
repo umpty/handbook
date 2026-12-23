@@ -29,7 +29,7 @@ A product of this kind is a workspace. See [architecture.md](../architecture.md#
 
 ## First slice
 
-A window that opens a real file, shows it, changes one thing through a command, undoes it, and saves it back, on every supported platform, from a packaged and signed build. It has one text field that accepts input method composition and one control a screen reader announces.
+A window that opens a real file, shows it, changes one thing through a command, undoes it, and saves it back, on every supported platform, from a packaged build. It has one text field that accepts input method composition and one control a screen reader announces.
 
 ## Hard parts
 
@@ -44,7 +44,7 @@ A window that opens a real file, shows it, changes one thing through a command, 
 - **Idle.** Nothing redraws when nothing changes. An idle window uses no processor time.
 - **Crash reports.** No telemetry. A crash writes a report to disk. The next start offers to show it and open an issue. Debug symbols of every release are kept.
 - **Sandboxing.** Decide per platform whether the application runs in the sandbox the platform offers. File access then goes through system dialogs and saved permissions.
-- **Packaging.** macOS: a signed, notarized and stapled application bundle in a disk image, hardened runtime on. Windows: a signed installer. Linux: AppImage or Flatpak, plus a tarball. macOS blocks software that is not notarized. Windows warns until the signed publisher has reputation. Signing needs a paid Apple developer membership and a Windows signing identity, both tied to a verified legal identity. Both are arranged once for the organization by its owner, before the first desktop project. Until they exist the first slice ships an unsigned packaged build and says so. State the oldest supported version of each operating system, and ship a universal macOS binary while Intel machines are in range.
+- **Packaging.** macOS: a signed, notarized and stapled application bundle in a disk image, hardened runtime on. Windows: a signed installer. Linux: AppImage or Flatpak, plus a tarball. macOS blocks software that is not notarized. Windows warns until the signed publisher has reputation. Signing needs a paid Apple developer membership and a Windows signing identity, both tied to a verified legal identity. Both are arranged once for the organization by its owner, before the first desktop project. Until they exist a project stays below 1.0: it ships packages that are signed ad hoc or not at all, and the README says how to open them. Updating then means downloading the next one, and the application does not offer to update itself. State the oldest supported version of each operating system, and ship a universal macOS binary while Intel machines are in range.
 - **Updates.** Checked only when the user opted in, verified against the update key, never a downgrade, and tested from the previous release.
 
 ## Tests
@@ -53,7 +53,9 @@ The core and the commands are tested without a window, including a property test
 
 ## Distribution
 
-Signed artifacts per platform on the GitHub release. The release workflow of the template builds plain archives. A desktop project replaces its build job with one that bundles, signs and notarizes.
+Signed artifacts per platform on the GitHub release. The release workflow of `template-rust` builds plain archives: those are the packages for Linux and Windows of a 0.x version. When `project.mk` has a `bundle` target, the workflow also runs `make bundle VERSION=<version>` on every platform, after the binaries are built, and ships what it leaves in `dist/`. No workflow has to be taken over for it.
+
+`skeleton/desktop/` holds that target for macOS: a universal application bundle, signed ad hoc, in a disk image. Copy `project.mk`, put `Info.plist` and an `icon.icns` into `packaging/`, and replace the example names. Signing with a real identity, notarizing, and an installer for Windows are added to the same target once the identities exist.
 
 - Signing identities belong to the organization, not to a repository. They are organization secrets limited to the repositories that ship applications, and only a protected `release` environment on `v*` tags can read them.
 - macOS: one Developer ID certificate for all projects and an API key for notarization.

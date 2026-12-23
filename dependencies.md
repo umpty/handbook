@@ -22,7 +22,7 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 - A dependency offered under a choice of licenses is fine when one of them is on the list.
 - A system library under LGPL may be linked dynamically. It is never linked statically and never bundled.
 - A tool used only to build or test, and not shipped to users, is judged on whether its license allows that use.
-- Fonts and other bundled assets count: check their license too.
+- Fonts and other bundled assets count: check their license too. OFL-1.1 is allowed for fonts and for nothing else. Its text ships with the font.
 - A project that needs a copyleft dependency is licensed to match from the start.
 
 ## Versions

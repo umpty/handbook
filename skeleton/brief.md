@@ -17,11 +17,11 @@ Who uses this, in what situation, and what they already know.
 
 ## Prior art
 
-The best existing tools for this problem, each used before writing this.
+The best existing tools for this problem. The free ones are used before writing this. A paid one may be judged from its manual and its reviews, and says so.
 
-| Tool | Gets right | Gets wrong | We take |
-|---|---|---|---|
-| | | | |
+| Tool | Used or read | Gets right | Gets wrong | We take |
+|---|---|---|---|---|
+| | | | | |
 
 ## What makes this one worth using
 

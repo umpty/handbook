@@ -66,6 +66,9 @@ git add --all
 git commit --quiet --message "Initial commit"
 
 "$here/rename-project" . "$name" "$description"
+if [ "$stack-$size" = rust-product ]; then
+  "$here/split-rust" .
+fi
 perl -0pi -e 's/^(# .*\n\n.*\n)/$1\nNot released yet.\n/m' README.md
 
 printf '%s\n' "$stack" > .github/template

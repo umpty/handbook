@@ -2,7 +2,7 @@
 
 ## 1. Study the problem
 
-Before naming anything, find the best existing tools for the problem and use them. For each, note what it gets right and what it gets wrong. A project starts only when there is something it will do clearly better: faster, simpler, safer, more complete, or free where the rest is not.
+Before naming anything, find the best existing tools for the problem and use them. A paid one may be judged from its manual and its reviews, and the brief says which. For each, note what it gets right and what it gets wrong. A project starts only when there is something it will do clearly better: faster, simpler, safer, more complete, or free where the rest is not.
 
 This goes into `docs/brief.md`, which `scripts/new-project` creates. The brief is short and is the reference for every later decision about scope.
 
