@@ -58,6 +58,7 @@ The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public
 - **Output.** A template engine with automatic escaping writes all HTML. Its default covers HTML text and quoted attributes: a value in a script, a style or a URL is escaped for that place. No `raw` on data from outside. Never build HTML, SQL or shell commands by concatenation.
 - **Queries.** PDO prepared statements, with `PDO::ATTR_EMULATE_PREPARES` off and `PDO::ERRMODE_EXCEPTION`. Identifiers that cannot be bound come from an allow list.
 - **Session settings.** `session.name=__Host-session`, `session.cookie_secure=1`, `session.cookie_httponly=1`, `session.cookie_samesite=Lax`, `session.use_strict_mode=1`. All are off or different by default in 8.5. Path, domain and identifier length are right by default and stay untouched.
+- **Hosting we do not control.** An application that others host sets every session setting in code with `session_start([...])`, not in `php.ini`, and stores its sessions in its own database. The scheme and the address of the client come from `HTTPS` and `REMOTE_ADDR`. Forwarded headers count only from a proxy named in the configuration.
 - **Session life.** `session_regenerate_id(true)` after sign in and every change of privilege. The idle and the absolute timeout are timestamps in the session, checked on every request: `session.gc_maxlifetime` only cleans up. Sign out calls `session_destroy()` and expires the cookie. Sessions are stored so that a password change can end all sessions of that user.
 - **Cross site requests.** `GET` never changes state. Every other request is refused when `Sec-Fetch-Site`, or `Origin` where that is missing, says it comes from another site, or it carries the token of the framework. A token of our own is compared with `hash_equals`.
 - **Uploads.** `upload_max_filesize`, `post_max_size` and `max_file_uploads` are set, `UPLOAD_ERR_OK` is checked, the type is detected from the content with `finfo`, the name is generated. The file goes through `move_uploaded_file` to a directory outside the web root and is sent back by a script, as an attachment unless its type is on an allow list. Never executed, never included.
@@ -70,6 +71,10 @@ The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public
 ## Tests
 
 Every test class names what it covers, and a deprecation, warning, notice, skipped or risky test fails the run.
+
+- `assertSame` for scalars and arrays, which `make lint` enforces. `assertEquals` is for comparing two value objects.
+- PHPStan does not know that warnings become exceptions, and calls `catch (ErrorException)` dead. The function that can cause one says `@throws ErrorException`.
+- The dependency check sees an extension only through its classes and functions. SQLite is `new Pdo\Sqlite(...)`, not `new PDO('sqlite:...')`.
 
 ## Preferred packages
 

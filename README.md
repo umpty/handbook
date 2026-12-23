@@ -25,7 +25,7 @@ How umpty software is built. Every repository follows it. Where a project has to
 | [updates.md](updates.md) | How does a user get the next version without trouble? |
 | [releases.md](releases.md) | How does a version ship, and what does working in public ask? |
 
-Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md).
+Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md), [web.md](web.md).
 
 For maintainers of the standard itself: [templates.md](templates.md).
 
@@ -50,7 +50,8 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
 | `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
 | `scripts/protect <name>` | Applies the settings and protections of a repository. Safe to run again |
-| `scripts/maintain` | What the nightly worker runs: `sync-all`, `merge-updates` and `update-tap`, and one issue with what is left |
+| `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap` and `outdated`, and one issue with what is left |
+| `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind |
 | `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |

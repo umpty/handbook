@@ -28,7 +28,8 @@ A program does not update itself in the background and does not check for update
 - **Data migrates by itself.** On start the program compares the version of its data with its own, makes a copy of the data, migrates, and records the new version. A migration that fails leaves the copy in place, says where it is, and stops.
 - **Migrating twice is harmless.** An interrupted migration continues or starts over on the next start.
 - **Going back is honest.** A program that finds data from a newer version refuses to touch it and says which version is needed.
-- **Nothing of the user lives in the installation.** Configuration, data, uploads, logs and secrets live outside it, so replacing the installation can never remove them.
+- **Nothing of the user is mixed with the program.** Configuration, data, uploads, logs and secrets live outside the installation, so replacing it can never remove them. An application that runs from a clone keeps all of it in one directory that git ignores, `var/`, and nothing else in the clone is ever written.
+- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version. The entry point tests it before it loads any other code, and says which version is needed.
 - **Interfaces hold.** What scripts and other programs depend on changes only as [releases.md](releases.md#versions) allows.
 
 ## Applications that run from a clone
@@ -37,11 +38,11 @@ For software that people host themselves, updating is `git pull` and nothing els
 
 - Users clone the `release` branch, never `main`. It only moves forward, so a pull never conflicts.
 - No tracked file is ever meant to be edited. Configuration is a file that git ignores, created from defaults on the first start. A user who never touches a tracked file never gets a merge conflict.
-- Everything the application writes is ignored by git: configuration, data, uploads, caches, logs.
+- Everything the application writes is in `var/`: configuration, data, uploads, caches, logs. The web server must not serve it. The application checks that on install and refuses to go on when it is exposed.
 - Dependencies come along without a second command. An application with a start command of its own notices that the lockfile changed and installs them. A PHP application on ordinary hosting has no such command, so it has no runtime dependencies outside the repository, or it is installed and updated from the release archive, which holds `vendor/`: unpack it over the installation, which touches nothing of the user.
 - The first start after a pull migrates the data, under a lock, so two processes never do it at once.
 - While it migrates, the application answers with a short maintenance page, not with errors.
-- A file that a release drops is not needed by anything that stays behind.
+- A file that a release drops stays behind when an archive is unpacked over the installation. It must do no harm: migrations, routes and plugins are named in a list in the code, and never found by reading a directory.
 
 ## Proof
 
@@ -50,5 +51,12 @@ A project that stores anything has an upgrade test in `make test`:
 - Real data and configuration of every released format version are kept as fixtures.
 - Each is opened by the current version, checked, and opened again.
 - Data marked as newer than the current version is refused and left unchanged.
+- An application on a server is also updated while it is warm and under load, with the old code still in every cache. Tests that start a fresh process cannot see that fault.
+
+A fixture is made by a script that is in the repository, from invented data. Random values in it look like secrets and misspelled words to the repository checks, which read the whole history, so a merged fixture that fails stays red:
+
+- Run `scripts/check-repo` of the handbook before the first commit of a fixture.
+- Give identifiers a readable fixed value, and do not name a field `key`, `token` or `secret` when it holds none.
+- What still has to look random is excluded from the spelling check by path in `_typos.toml`, and from the secret scan by its fingerprint in `.gitleaksignore`.
 
 Before a release the update itself is done once by hand: install the previous release with the command in the README, use it, update with the command in the README, and go on with the same data.

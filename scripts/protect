@@ -46,6 +46,21 @@ if [ "$(gh api "repos/$repo/environments/release/deployment-branch-policies" --j
   gh api -X POST "repos/$repo/environments/release/deployment-branch-policies" --silent -f name='v*' -f type=tag
 fi
 
+ci=$(gh api "repos/$repo/contents/.github/workflows/ci.yml" -H 'Accept: application/vnd.github.raw')
+if [[ $ci == *actions/deploy-pages@* ]]; then
+  method=POST
+  if gh api "repos/$repo/pages" --silent 2> /dev/null; then
+    method=PUT
+  fi
+  gh api -X "$method" "repos/$repo/pages" --silent -f build_type=workflow
+  gh api -X PUT "repos/$repo/environments/github-pages" --silent --input - <<'JSON'
+{ "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+JSON
+  if [ "$(gh api "repos/$repo/environments/github-pages/deployment-branch-policies" --jq .total_count)" = 0 ]; then
+    gh api -X POST "repos/$repo/environments/github-pages/deployment-branch-policies" --silent -f name=main -f type=branch
+  fi
+fi
+
 ruleset() {
   local id
   id=$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$1\") | .id")

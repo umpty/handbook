@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+before=$(perl -MPOSIX=strftime -e 'print strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time - 7 * 86400))')
+failed=0
+
+content() {
+  gh api "repos/umpty/$1/contents/$2" --jq .content | base64 --decode
+}
+
+release() {
+  gh api "repos/$1/releases?per_page=60" --jq "[.[] | select((.draft or .prerelease | not) and .published_at < \"$before\") | .tag_name | select(test(\"^(v|swift-)?[0-9]+[.][0-9.]+(-RELEASE)?\$\"))] | .[]" |
+    sed -E 's/^(v|swift-)//; s/-RELEASE$//' | sort -V | tail -n 1
+}
+
+compare() {
+  local where=$1 what=$2 current=${3#v} latest=$4
+  if [ -z "$current" ] || [ -z "$latest" ]; then
+    echo "$where: $what could not be checked"
+    failed=1
+  elif [ "$current" != "$latest" ] && [ "$(printf '%s\n' "$current" "$latest" | sort -V | tail -n 1)" = "$latest" ]; then
+    echo "$where: $what $current is behind $latest"
+  fi
+}
+
+pinned() {
+  local where=$1 path=$2 pattern=$3 what=$4 current latest
+  current=$(content "$where" "$path" | sed -nE "s#.*$pattern.*#\\1#p" | head -n 1) || current=
+  latest=$(release "$what") || latest=
+  compare "$where" "$what" "$current" "$latest"
+}
+
+pinned .github .github/workflows/repo.yml 'gitleaks_([0-9.]+)_linux' gitleaks/gitleaks
+pinned .github .github/workflows/repo.yml 'actionlint_([0-9.]+)_linux' rhysd/actionlint
+for name in cpp swift kotlin; do
+  pinned "template-$name" Makefile '^[oO][sS][vV]_[vV][eE][rR][sS][iI][oO][nN] := ([0-9.]+)' google/osv-scanner
+done
+pinned template-go Makefile '^GOLANGCI_LINT_VERSION := v([0-9.]+)' golangci/golangci-lint
+pinned template-go Makefile '^CYCLONEDX_GOMOD_VERSION := v([0-9.]+)' CycloneDX/cyclonedx-gomod
+pinned template-swift .swift-version '^([0-9.]+)$' swiftlang/swift
+pinned template-swift Makefile '^SWIFTLY_VERSION := ([0-9.]+)' swiftlang/swiftly
+pinned template-cpp .github/workflows/release.yml 'cmake-([0-9.]+)-linux' Kitware/CMake
+
+go=$(curl --fail --silent --show-error --proto '=https' 'https://go.dev/dl/?mode=json' | jq -r '.[0].version' | sed 's/^go//') || go=
+compare template-go Go "$(content template-go .go-version)" "$go"
+vuln=$(curl --fail --silent --show-error --proto '=https' https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version) || vuln=
+compare template-go govulncheck "$(content template-go Makefile | sed -nE 's/^GOVULNCHECK_VERSION := v([0-9.]+)$/\1/p')" "${vuln#v}"
+image() {
+  gh api "repos/actions/runner-images/contents/$1" -H 'Accept: application/vnd.github.raw'
+}
+
+ubuntu=$(image README.md | sed -nE 's/.*ubuntu-latest.*ubuntu-([0-9]+)[.]([0-9]+).*/\1\2/p' | head -n 1) || ubuntu=
+llvm=$(image "images/ubuntu/Ubuntu$ubuntu-Readme.md" | sed -nE 's/^- Clang: //p' | tr ',' '\n' | sed -E 's/^ *([0-9]+).*/\1/' | sort -n | tail -n 1) || llvm=
+compare template-cpp "LLVM on ubuntu-latest" "$(content template-cpp Makefile | sed -nE 's/^llvm_version := ([0-9]+)$/\1/p')" "$llvm"
+
+exit "$failed"

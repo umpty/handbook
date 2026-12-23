@@ -119,5 +119,5 @@ An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` f
 
 1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
 2. A new requirement reaches existing projects through `scripts/sync-all`, which opens a pull request in every project that is behind. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
-3. Once a month the versions that nothing moves by itself are moved by hand, to releases that are at least seven days old: the tools with a checksum in a `Makefile`, the Go and Swift versions, and gitleaks in `repo.yml`.
+3. The versions that no update service moves, such as tools with a checksum in a `Makefile`, are compared every night by `scripts/outdated`. What is behind a release of at least seven days old ends up in the issue `Needs a person`, and is moved by hand in the template.
 4. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, the nightly worker leaves dependency updates in them to a person, and a change to a shared workflow goes through a pull request and is run against one template before it is merged: a branch of the template points `uses:` at the branch of the change.

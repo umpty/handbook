@@ -17,7 +17,10 @@ fail() {
 command -v gitleaks > /dev/null || fail "gitleaks is not installed"
 
 for shared in .github handbook install; do
-  if [ "$name" != "$shared" ] && [ "$(gh api "repos/umpty/$shared" --jq .visibility)" != public ]; then
+  if [ "$name" = "$shared" ]; then
+    break
+  fi
+  if [ "$(gh api "repos/umpty/$shared" --jq .visibility)" != public ]; then
     fail "umpty/$shared must be public first. A public repository cannot call a workflow in a private one"
   fi
 done
@@ -31,7 +34,8 @@ fi
 scan=$(mktemp -d)
 trap 'rm -rf "$scan"' EXIT
 gh repo clone "$repo" "$scan/repo" -- --quiet --mirror
-gitleaks git --redact --no-banner "$scan/repo" || fail "the history contains secrets. Publish a cleaned history as a new repository instead"
+git -C "$scan/repo" show main:.gitleaksignore > "$scan/ignore" 2> /dev/null || : > "$scan/ignore"
+gitleaks git --redact --no-banner --gitleaks-ignore-path "$scan/ignore" "$scan/repo" || fail "the history contains secrets. Publish a cleaned history as a new repository instead"
 
 echo "This makes $repo public: every branch, tag, commit and pull request ever pushed."
 echo "Workflow runs and their logs become public too, so the existing ones are deleted first."
@@ -49,5 +53,9 @@ done
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
 
 "$(cd "$(dirname "$0")" && pwd)/protect" "$name"
+
+if gh api "repos/$repo/pages" --silent 2> /dev/null; then
+  gh workflow run ci --repo "$repo" --ref main
+fi
 
 echo "https://github.com/$repo"
