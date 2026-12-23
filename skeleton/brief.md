@@ -1,6 +1,6 @@
 # Brief
 
-| | |
+| Field | Value |
 |---|---|
 | Size | |
 | Blueprint | |

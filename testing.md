@@ -38,9 +38,11 @@ Most tests are unit tests. Every feature has at least one integration test that 
 
 The floor applies to the core of a project. A project where a large part cannot run headless, such as a graphical shell, sets `COVERAGE` in `project.mk`, states the reason in `CONTRIBUTING.md` and never goes below 80.
 
+The total hides the file that matters. The files where a fault costs the most (writing and deleting, parsing input, permissions, money, concurrency) are read in the report one by one, and what no test covers there is covered or explained in the pull request.
+
 ## Benchmarks
 
-A performance budget is a number in the brief or in `docs/architecture.md` with a benchmark that measures it. A change that claims to be faster shows the numbers before and after. Benchmarks live in the repository and run on demand, not on every push.
+A performance budget is a number in the brief or in `docs/architecture.md` with a benchmark that measures it. A change that claims to be faster shows the numbers before and after. Benchmarks live in the repository and run on demand, not on every push. A comparison, with an earlier version or with another tool, runs both in turn in one session on a quiet machine, at least five times each, and states the median and the spread. An optimization is run many times before it is believed: a crash in one run out of three is a crash.
 
 ## Beyond tests
 

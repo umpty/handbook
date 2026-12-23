@@ -29,13 +29,26 @@ One command, one real input, one line of real output, one wrong input with its m
 - **Large input.** Decide the complexity up front and test with input a hundred times larger than expected.
 - **Error messages.** They are the interface in the failing case. State the file, the line and the fix.
 
+## When it changes files
+
+A tool that writes, replaces, links or deletes files of the user is held to more. Decide each of these before writing the code, write the answer in the brief, and test it:
+
+- **The file changes under it.** Between finding, reading and replacing, at every step. Compare identity, size and time again right before the change. Clocks of file systems are coarse: two writes can carry the same time.
+- **It is killed.** Not only Ctrl-C, also `kill -9` and a power cut, between any two steps. At no moment is a name missing or content reachable by no name. Leftovers have a recognizable name and the next run cleans them up.
+- **It runs twice at once**, on the same files.
+- **Limits.** Open files with many threads, links per file, length of paths and names, free space.
+- **Other file systems.** Links and renames across them fail. Network and case insensitive ones behave differently.
+- **What a replacement loses.** Owner, permissions, times, extended attributes, access lists, links that already exist.
+- **What is not a file.** Symbolic links, devices, pipes, sockets, directories without permission.
+- **`--dry-run` shows exactly what would happen**, and is the first thing the README shows.
+
 ## Tests
 
 Unit tests on the core. Integration tests that run the real binary and check stdout, stderr and the exit code, for the success paths and for every documented error. Snapshot tests for help text and formatted output.
 
 ## Distribution
 
-Prebuilt binaries for Linux, macOS and Windows, x86-64 and ARM64, statically linked on Linux, on the release, plus the registry of the language. The install command in the README runs in CI on a clean image.
+Prebuilt binaries for Linux, macOS and Windows, x86-64 and ARM64, statically linked on Linux where the language can, on the release, plus the registry of the language. The install command in the README runs in CI on a clean image.
 
 ## Finished when
 

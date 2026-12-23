@@ -66,7 +66,7 @@ git commit --quiet --message "Initial commit"
 
 printf '%s\n' "$stack" > .github/template
 mkdir -p docs
-sed -e "s/^| Size |.*/| Size | $size |/" -e "s/^| Stack |.*/| Stack | $stack |/" "$skeleton/brief.md" > docs/brief.md
+sed -e "s/^| Size |.*/| Size | $size |/" -e "s/^| Stack |.*/| Stack | $stack |/" -e "s/^| Owner |.*/| Owner | $(gh api user --jq .login) |/" "$skeleton/brief.md" > docs/brief.md
 if [ "$size" != tool ]; then
   cp "$skeleton/architecture.md" docs/architecture.md
 fi

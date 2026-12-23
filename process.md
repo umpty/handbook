@@ -29,7 +29,7 @@ Work stops at a point where someone else can continue without asking anything:
 1. **Understand.** Read the code around the change and the documents it touches. Existing conventions in the project win over personal habit.
 2. **Decide the smallest design** that solves the problem. If it changes a public interface, a file format or the architecture, write that down first: in `docs/decisions/` where the project has it, otherwise in the issue.
 3. **Write the test, then the code.** A bug fix starts with a test that fails for the reason the bug exists.
-4. **Run `make check`.** Fix what it reports. Do not silence it.
+4. **Run `make check`**, and `scripts/check-repo` from the handbook for what CI checks around the code. Fix what they report. Do not silence it.
 5. **Run the real thing.** Start the program and exercise the change the way a user would. Passing tests are not proof that it works.
 6. **Read your own diff** from top to bottom before committing. Remove everything that is not part of the change.
 7. **Commit and push.**

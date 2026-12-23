@@ -16,6 +16,7 @@ A template is a repository named `template-<stack>` that a new project is copied
 | `.github/workflows/ci.yml` | See below |
 | `.github/workflows/release.yml` | See below |
 | `.github/managed` | The paths the template owns, one per line |
+| `.github/platforms` | The runners of the systems the project supports, one per line. Belongs to the project |
 | The manifest and lockfile of the language | Lockfile committed |
 | Sample code | A `greet` function, a thin entry point, a unit test and a test through the real entry point. Small enough to delete, complete enough to show the layout |
 
@@ -85,7 +86,7 @@ Third party actions are pinned to a commit with the version as a trailing commen
 Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 
 - `repo` calls `repo.yml`: secret scan, workflow audit, spelling, text rules, layout.
-- `check` calls the language workflow.
+- `check` calls the language workflow on every system in `.github/platforms`. A private repository uses Linux only, because the others cost money there, and meets the rest at the release.
 - `gate` needs both and fails unless both succeeded. It is the one status check a public repository requires, so its name never changes.
 
 ## tag.yml
@@ -101,7 +102,7 @@ Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 3. `release` runs no project code. It downloads the artifact, writes `checksums.txt`, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all files in one step. A version with anything after the third number becomes a prerelease. For any other version it moves the `release` branch to the tag.
 4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing.
 
-An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
+An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. It builds for the systems in `.github/platforms`: a project that drops one removes that line and nothing else. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
 
 ## Adding a template
 

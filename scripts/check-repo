@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+steps="workflows spelling text layout"
+if [ "${1:-}" = --release ]; then
+  steps="$steps release"
+  shift
+fi
+if [ $# -ne 1 ]; then
+  echo "usage: check-repo [--release] <directory>" >&2
+  exit 2
+fi
+
+cd "$1"
+cd "$(git rev-parse --show-toplevel)"
+RUNNER_TEMP=$(mktemp -d)
+export RUNNER_TEMP
+trap 'rm -rf "$RUNNER_TEMP"' EXIT
+mkdir "$RUNNER_TEMP/bin"
+for tool in typos zizmor; do
+  if ! command -v "$tool" > /dev/null; then
+    command -v uvx > /dev/null || { echo "check-repo: install $tool or uv" >&2; exit 1; }
+    printf '#!/bin/sh\nexec uvx --quiet %s "$@"\n' "$tool" > "$RUNNER_TEMP/bin/$tool"
+    chmod +x "$RUNNER_TEMP/bin/$tool"
+  fi
+done
+export PATH="$RUNNER_TEMP/bin:$PATH"
+
+gh api repos/umpty/.github/contents/.github/workflows/repo.yml --jq .content | base64 --decode > "$RUNNER_TEMP/repo.yml"
+
+if [ ! -f .github/managed ]; then
+  steps=${steps/ layout/}
+fi
+
+status=0
+for step in $steps; do
+  awk -v name="$step" '
+    /^      - / { active = ($0 == "      - name: " name); body = 0; next }
+    active && /^        run: [^|]/ { sub(/^        run: /, ""); print; next }
+    active && /^        run: \|/ { body = 1; next }
+    active && /^        [a-z]/ { body = 0 }
+    active && body { sub(/^          /, ""); print }
+  ' "$RUNNER_TEMP/repo.yml" > "$RUNNER_TEMP/$step.sh"
+  if [ ! -s "$RUNNER_TEMP/$step.sh" ]; then
+    echo "check-repo: repo.yml has no step $step" >&2
+    exit 1
+  fi
+  if bash -eo pipefail "$RUNNER_TEMP/$step.sh" > "$RUNNER_TEMP/out" 2>&1; then
+    echo "ok $step"
+  else
+    cat "$RUNNER_TEMP/out"
+    echo "failed $step"
+    status=1
+  fi
+done
+
+if command -v gitleaks > /dev/null; then
+  if gitleaks git --redact --no-banner --log-level error; then
+    echo "ok secrets"
+  else
+    echo "failed secrets"
+    status=1
+  fi
+else
+  echo "skipped secrets, gitleaks is not installed"
+fi
+exit "$status"

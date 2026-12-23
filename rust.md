@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-- Rust through rustup. The exact version is pinned in `rust-toolchain.toml`. It moves in the template and reaches a project through the sync. Edition 2024.
+- Rust through rustup, with its directory first on the `PATH`: a Rust from another package manager ignores the pinned version. The exact version is pinned in `rust-toolchain.toml`. It moves in the template and reaches a project through the sync. Edition 2024.
 - `rust-version` in `Cargo.toml` states the oldest Rust the project builds with. Raising it is a minor version at least.
 - `Cargo.lock` is committed, for libraries too.
 - `make setup` installs `cargo-deny`, `cargo-llvm-cov` and `cargo-machete`.
@@ -44,7 +44,7 @@ Denied by default. A project that needs it (FFI, audio callbacks, SIMD) does thi
 - Keeps it in one crate or one module, named for what it wraps, and marks that module `#[expect(unsafe_code, reason = "...")]`. Every other crate keeps `#![forbid(unsafe_code)]`.
 - Wraps every unsafe block in a safe interface.
 - Puts a `// SAFETY:` comment on every block stating why the invariants hold.
-- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library, under the sanitizers.
+- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library under AddressSanitizer: `RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target <host>`. Both go into `project.mk` as targets of their own, and into a job of their own that `gate` needs.
 
 ## Concurrency
 
@@ -66,6 +66,7 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 ## Tests
 
 - `make test` runs unit and integration tests under coverage, then the documentation tests.
+- All integration tests live in one crate, `tests/cli/main.rs`, with a module per subject. Every further crate links the whole program again and warns about helpers it does not use.
 - Fuzz targets live in a `fuzz/` crate outside the workspace and run with `cargo-fuzz` on nightly.
 - A published library checks its interface for breaking changes with `cargo-semver-checks` before a release.
 

@@ -32,6 +32,8 @@ The outcome is an issue titled `Release vX.Y.Z` with one line per pass: what was
 | Documentation | Is every statement in the README and docs true today? | Follow the README on a clean machine, exactly as written |
 | Dependencies | Is each one still needed, maintained and safe? | Read the dependency list. Remove, replace or update |
 
+`scripts/check-repo --release` has to pass before the pull request of a release is opened.
+
 ## Signs it is not ready
 
 - The README describes things that are planned.

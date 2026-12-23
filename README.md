@@ -45,6 +45,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 |---|---|
 | `scripts/new-project [--private] <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the public repository, pushes and protects it |
 | `scripts/rename-project <directory> <name> "<description>"` | The rename step on its own. Used by the other scripts |
+| `scripts/check-repo [--release] <directory>` | The repository checks of CI on your own machine: workflows, spelling, text, layout, secrets, and with `--release` whether the documents are filled in |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
 | `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
