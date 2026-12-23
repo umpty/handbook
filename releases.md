@@ -36,7 +36,7 @@ Then set the repository variable `PUBLISH` to `true`. A project that is not a pa
 
 ## Verifying a release
 
-Artifacts of a public repository carry a build attestation. The README of a project that ships binaries states how to check one:
+Every release has a bill of materials, `<name>.cdx.json`, listing the exact dependencies it was built from. Artifacts of a public repository also carry a build attestation. The README of a project that ships binaries states how to check one:
 
 ```sh
 gh attestation verify <file> --repo umpty/<name>

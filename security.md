@@ -78,7 +78,7 @@ All input from outside is hostile until parsed.
 - npm install scripts do not run. Python installs wheels where they exist. Rust build scripts and proc macros run at build time and are reviewed when a dependency is added.
 - Actions are pinned to a commit. Workflows get a read only token and request more per job.
 - A release is built by a job with read access only. The job that can sign, release and publish runs no project code.
-- Packages are published through trusted publishing from a protected environment, never with a stored token. Release artifacts of public repositories carry a build attestation, and a released version cannot be changed afterwards.
+- Packages are published through trusted publishing from a protected environment, never with a stored token. Every release carries a bill of materials of its dependencies. Release artifacts of public repositories carry a build attestation, and a released version cannot be changed afterwards.
 
 ## Vulnerabilities
 

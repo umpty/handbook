@@ -42,6 +42,7 @@ A project does not edit the paths in `.github/managed`. `scripts/sync-project` o
 | `make audit` | Fails on a known vulnerability in a dependency |
 | `make lock` | Brings the lockfile in line with the manifest. Never upgrades a dependency that is already locked |
 | `make build` | Builds what a release ships, into the place the release workflow reads |
+| `make sbom` | Writes a CycloneDX bill of materials of the locked runtime dependencies, as `<name>.cdx.json`, next to what `make build` produced |
 | `make check` | `lint`, `test`, `audit` |
 
 The strictest settings a language offers are on by default. New releases of dependencies are not picked up until they are seven days old, through the setting of the package manager where it has one.
@@ -81,8 +82,8 @@ Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 Runs on a `v*` tag.
 
 1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
-2. `build` has read access only. It fails unless the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and uploads the result as an artifact.
-3. `release` runs no project code. It downloads the artifact, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all artifacts in one step. A tag with a hyphen becomes a prerelease.
+2. `build` has read access only. It fails unless the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and `make sbom` and uploads the result as an artifact.
+3. `release` runs no project code. It downloads the artifact, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes, all artifacts and the bill of materials in one step. A tag with a hyphen becomes a prerelease.
 4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing.
 
 ## Adding a template
