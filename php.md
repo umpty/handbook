@@ -3,7 +3,7 @@
 ## Toolchain
 
 - PHP 8.5, pinned in `.php-version` and required in `composer.json`. CI installs it with `shivammathur/setup-php`.
-- Composer with a committed `composer.lock`, for libraries too. `allow-plugins` is `false`, so no dependency runs code during an install.
+- Composer 2.11 or newer with a committed `composer.lock`, for libraries too. `allow-plugins` is `false`, so no dependency runs code during an install. The cooldown policy in `composer.json` withholds versions younger than seven days.
 - PHP-CS-Fixer formats to PER Coding Style, PHPStan checks types, PHPUnit runs tests in random order, composer-dependency-analyser finds unused and undeclared dependencies, `composer audit` checks advisories.
 - `make check` needs the PCOV or Xdebug extension for coverage. `tests/coverage.php` enforces the floor, because PHPUnit has none.
 - PHP-CS-Fixer refuses to run on a PHP release it does not know. The pin moves to a new release when the formatter supports it.
@@ -50,7 +50,7 @@ The namespace is `Umpty\<Name>`. An entry point in `bin/` is listed in `phpstan.
 
 ## Releases
 
-The version lives in `composer.json`, and `make lock` refreshes the lockfile hash after a change. The release workflow attaches `<name>-<version>.tar.gz`: the source without tests and tooling, with production dependencies and an optimized autoloader in `vendor/`. It runs after unpacking.
+The version lives in `composer.json`, and `make lock` refreshes the lockfile hash after a change. `make build` writes `dist/<name>-<version>.tar.gz` from the last commit: the source without tests and tooling, with production dependencies and an optimized autoloader in `vendor/`. It runs after unpacking. The release workflow attaches that archive.
 
 Packagist picks up a tag by itself through its GitHub hook and skips a tag that disagrees with the version in `composer.json`. There is no token and no `PUBLISH` step. A library is submitted to Packagist once, by hand.
 
