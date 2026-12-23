@@ -41,7 +41,7 @@ Check the license of that library against [dependencies.md](dependencies.md#lice
 
 ## Rules
 
-- One language per project. A second one needs a reason from step 1 or 2, and then each part lives in its own directory with its own `Makefile`.
+- One language per project. A second one needs a reason from step 1 or 2. The main one is in the root, the other in a directory of its own. See [templates.md](templates.md#two-stacks-in-one-repository).
 - The usual pair is a native core with a web interface: `rust` and `ts`.
 - Familiarity is not a reason. Neither is what the last project used.
 - Performance is a reason only with a number: the budget in the brief that the slower choice cannot meet.

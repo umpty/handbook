@@ -28,6 +28,9 @@ fail() {
 if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || [[ $name == template-* ]]; then
   fail "name must be lowercase kebab case and not start with template-" 2
 fi
+if [ -z "${description%.}" ] || [[ $description == *[\"\\\<\>\&]* ]]; then
+  fail "description must not be empty or contain quotes, backslashes, ampersands or angle brackets" 2
+fi
 case "$size" in
   tool | application | product) ;;
   *) fail "size must be tool, application or product" 2 ;;
@@ -63,6 +66,7 @@ git add --all
 git commit --quiet --message "Initial commit"
 
 "$here/rename-project" . "$name" "$description"
+perl -0pi -e 's/^(# .*\n\n.*\n)/$1\nNot released yet.\n/m' README.md
 
 printf '%s\n' "$stack" > .github/template
 mkdir -p docs

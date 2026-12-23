@@ -12,7 +12,7 @@ formulas=$(cd "$1/Formula" && pwd)
 build() {
   local file="$name-$tag-$1.tar.gz" sum
   sum=$(awk -v file="$file" '$2 == file { print $1 }' <<< "$sums")
-  if [ -z "$sum" ]; then
+  if ! [[ $sum =~ ^[0-9a-f]{64}$ ]]; then
     return 1
   fi
   printf '%surl "https://github.com/umpty/%s/releases/download/%s/%s"\n' "$2" "$name" "$tag" "$file"
@@ -40,18 +40,25 @@ system_block() {
   printf '  end\n'
 }
 
-gh repo list umpty --no-archived --visibility public --limit 1000 --json name,description,isTemplate,licenseInfo \
-  --jq '.[] | select(.isTemplate | not) | [.name, (.licenseInfo.key // "mit"), .description] | @tsv' |
-  while IFS=$'\t' read -r name license description; do
-    tag=$(gh api "repos/umpty/$name/releases/latest" --jq .tag_name 2> /dev/null) || continue
-    sums=$(gh release download "$tag" --repo "umpty/$name" --pattern checksums.txt --output - 2> /dev/null) || continue
-    blocks=$(system_block macos; system_block linux)
-    if [ -z "$blocks" ]; then
-      continue
-    fi
-    class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
-    license=$(gh api "licenses/$license" --jq .spdx_id)
-    cat > "$formulas/$name.rb" <<RUBY
+# shellcheck disable=SC2016 # jq expands these, not the shell
+fields='.[] | select(.isTemplate | not)
+  | "\(.name) \(.licenseInfo.key // "none") \((.description // "") | gsub("[[:cntrl:]]"; " ") | gsub("(?<c>[\"\\\\#])"; "\\\(.c)"))"'
+
+repos=$(gh repo list umpty --no-archived --visibility public --limit 1000 --json name,description,isTemplate,licenseInfo --jq "$fields")
+while read -r name license description; do
+  if [ -z "$name" ]; then
+    continue
+  fi
+  tag=$(gh api "repos/umpty/$name/releases/latest" --jq .tag_name 2> /dev/null) || continue
+  [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+  license=$(gh api "licenses/$license" --jq .spdx_id 2> /dev/null) || continue
+  sums=$(gh release download "$tag" --repo "umpty/$name" --pattern checksums.txt --output - 2> /dev/null) || continue
+  blocks=$(system_block macos; system_block linux)
+  if [ -z "$blocks" ]; then
+    continue
+  fi
+  class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
+  cat > "$formulas/$name.rb" <<RUBY
 class $class < Formula
   desc "$description"
   homepage "https://github.com/umpty/$name"
@@ -67,5 +74,5 @@ $blocks
   end
 end
 RUBY
-    echo "$name $tag"
-  done
+  echo "$name $tag"
+done <<< "$repos"

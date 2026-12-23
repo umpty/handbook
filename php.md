@@ -77,7 +77,8 @@ Use these before looking further: `symfony/console` (arguments), `symfony/proces
 
 ## Performance
 
-- Production runs with OPcache on, `opcache.validate_timestamps=0` and the autoloader from `composer install --no-dev --classmap-authoritative`.
+- Production runs with OPcache on and the autoloader from `composer install --no-dev --classmap-authoritative`.
+- An application that people update with `git pull` or by unpacking an archive keeps `opcache.validate_timestamps=1`, or the server goes on running the old code. `0` is only for a deploy that reloads PHP itself.
 - Measure with `phpbench` before and after. Keep the benchmark in the repository.
 - Fix the query count and the algorithm first. Stream large data with generators instead of loading it into arrays.
 
@@ -85,6 +86,6 @@ Use these before looking further: `symfony/console` (arguments), `symfony/proces
 
 `<name>-<version>.tar.gz` on the GitHub release: the source without tests and tooling, with production dependencies and an optimized autoloader in `vendor/`. It runs after unpacking.
 
-The version is the tag. `composer.json` has no `version` field, as Composer and Packagist advise, and `make lint` rejects one. A release therefore changes no file: skip the version step in [releases.md](releases.md#shipping-a-version) and tag. The build writes the version into the archive, readable with `Composer\InstalledVersions`. A prerelease is tagged `v1.0.0-RC1`, with `alpha`, `beta` or `RC`.
+The version is the tag. `composer.json` has no `version` field, as Composer and Packagist advise, and `make lint` rejects one. A release therefore changes no file: the pull request titled `Release vX.Y.Z` in [releases.md](releases.md#shipping-a-version) is an empty commit. The build writes the version into the archive, readable with `Composer\InstalledVersions`. A prerelease is tagged `v1.0.0-RC1`, with `alpha`, `beta` or `RC`.
 
 Packagist picks up a tag by itself through its GitHub hook. There is no token and no `PUBLISH` step. A library is submitted to Packagist once, by hand.

@@ -31,6 +31,16 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 - A release of a dependency is not used until it is seven days old. Dependabot waits that long, and so does the package manager where it has the setting.
 - Dependabot opens updates weekly: minor and patch updates together, each major update on its own. They are handled in the week they open. See [process.md](process.md#maintenance).
 - A failing `make audit` is fixed before other work continues: update, replace or remove.
+- A security fix does not wait seven days. Dependabot opens it at once. By hand the wait is lifted for that one update, and the pull request names the advisory:
+
+  | Stack | Command |
+  |---|---|
+  | Rust | `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0 cargo update <name>` |
+  | TypeScript, web | `npm install --package-lock-only --min-release-age=0 <name>@<version>` |
+  | Python | `uv lock --upgrade-package <name> --exclude-newer-package <name>=<today>` |
+  | Go | `go get <module>@<version>`, then `make lock COOLDOWN=0` |
+  | PHP | `COMPOSER_POLICY_COOLDOWN_PERIOD=0 composer update <name>` |
+  | C# | The exact version in `Directory.Packages.props`, then `make lock` |
 - Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
 
 ## Provenance

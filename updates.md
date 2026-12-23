@@ -24,7 +24,7 @@ A program does not update itself in the background and does not check for update
 
 - **No manual steps.** If a release note would have to say "after updating, do this", the program does it instead.
 - **Any version to the latest.** Migrations run in order from whatever version is found. Skipping ten releases is the normal case.
-- **Configuration keeps working.** A new setting has a default. A renamed setting keeps its old name for at least one minor version and says so once on stderr. An unknown setting is a warning, not a failure.
+- **Configuration keeps working.** A new setting has a default. A renamed setting is renamed in the file by the program itself, or its old name is read until the next major version, with one line about it on stderr. An unknown setting is a warning, not a failure.
 - **Data migrates by itself.** On start the program compares the version of its data with its own, makes a copy of the data, migrates, and records the new version. A migration that fails leaves the copy in place, says where it is, and stops.
 - **Migrating twice is harmless.** An interrupted migration continues or starts over on the next start.
 - **Going back is honest.** A program that finds data from a newer version refuses to touch it and says which version is needed.
@@ -38,7 +38,7 @@ For software that people host themselves, updating is `git pull` and nothing els
 - Users clone the `release` branch, never `main`. It only moves forward, so a pull never conflicts.
 - No tracked file is ever meant to be edited. Configuration is a file that git ignores, created from defaults on the first start. A user who never touches a tracked file never gets a merge conflict.
 - Everything the application writes is ignored by git: configuration, data, uploads, caches, logs.
-- Dependencies come along without a second command: either there are none at runtime, or the start command notices that the lockfile changed and installs them.
+- Dependencies come along without a second command. An application with a start command of its own notices that the lockfile changed and installs them. A PHP application on ordinary hosting has no such command, so it has no runtime dependencies outside the repository, or it is installed and updated from the release archive, which holds `vendor/`: unpack it over the installation, which touches nothing of the user.
 - The first start after a pull migrates the data, under a lock, so two processes never do it at once.
 - While it migrates, the application answers with a short maintenance page, not with errors.
 - A file that a release drops is not needed by anything that stays behind.

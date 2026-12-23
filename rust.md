@@ -78,6 +78,6 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 
 ## Release
 
-Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. The checks run on Linux, macOS and Windows before the build.
+Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. A program that links a system library, such as audio, names its packages in `.github/packages`. Its Linux archives are then linked dynamically on the oldest supported runner, so they need glibc 2.35 or newer and that library on the machine of the user. The checks run on Linux, macOS and Windows before the build.
 
 With `PUBLISH` set to `true`, every crate that is not marked `publish = false` goes to crates.io. The first version of each crate is published by hand. See [releases.md](releases.md#publishing-to-a-registry).

@@ -20,8 +20,8 @@ if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || [[ $name == template-* ]]; 
   echo "rename-project: name must be lowercase kebab case and not start with template-" >&2
   exit 2
 fi
-if [ -z "$description" ] || [[ $description == *[\"\\\<\>]* ]]; then
-  echo "rename-project: description must not be empty or contain quotes, backslashes or angle brackets" >&2
+if [ -z "$description" ] || [[ $description == *[\"\\\<\>\&]* ]]; then
+  echo "rename-project: description must not be empty or contain quotes, backslashes, ampersands or angle brackets" >&2
   exit 2
 fi
 

@@ -67,8 +67,8 @@ If a requirement is unclear and the choice is expensive to reverse, ask the owne
 ## Commits and branches
 
 - `main` always passes `make check`.
-- Every change goes through a pull request and is squash merged once `gate` is green. A public repository enforces this and merges by itself: `gh pr create --fill`, read the diff, then `gh pr merge --auto --squash`. In a private repository without a release, small changes may go straight to `main`.
-- A pull request is read by someone who did not write it whenever a second contributor is active. Where there is none, the author reads the whole diff on the pull request page after CI is green, against the Done list, and says so in the pull request.
+- Every change goes through a pull request and is squash merged once `gate` is green. A public repository enforces this and merges by itself: `gh pr create --fill`, read the whole diff on the pull request page, then `gh pr merge --auto --squash`. In a private repository without a release, small changes may go straight to `main`.
+- A pull request is read by someone who did not write it whenever a second contributor is active. Where there is none, the author reads it against the Done list before switching on the merge, and says so in the pull request.
 - One change per commit. A commit message is one short imperative line: `Fix retry on timeout`. Add a body only when the reason is not obvious from the diff.
 - Branch names are short and describe the change: `retry-timeout`.
 

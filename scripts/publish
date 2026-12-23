@@ -40,10 +40,11 @@ if [ "$answer" != "$name" ]; then
   fail "cancelled"
 fi
 
-gh run list --repo "$repo" --limit 1000 --json databaseId --jq '.[].databaseId' |
-  while IFS= read -r run; do
+while runs=$(gh run list --repo "$repo" --limit 100 --json databaseId --jq '.[].databaseId') && [ -n "$runs" ]; do
+  for run in $runs; do
     gh run delete "$run" --repo "$repo"
   done
+done
 
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
 

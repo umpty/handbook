@@ -48,7 +48,7 @@ Unit tests on the core. Integration tests that run the real binary and check std
 
 ## Distribution
 
-Prebuilt binaries for Linux, macOS and Windows, x86-64 and ARM64, statically linked on Linux where the language can, on the release, plus the registry of the language. The install command in the README runs in CI on a clean image.
+Prebuilt binaries for Linux, macOS and Windows, x86-64 and ARM64, statically linked on Linux where the language can, on the release, plus the registry of the language. The install command in the README is run on a clean machine after every release.
 
 ## Finished when
 

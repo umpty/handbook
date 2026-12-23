@@ -6,24 +6,36 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 title="Needs a person"
 
-"$here/sync-all" | tee "$work/sync" || true
-"$here/merge-updates" | tee "$work/merge" || echo "merge-updates failed" >> "$work/merge"
-
-if gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 2> /dev/null; then
-  "$here/update-tap" "$work/tap"
-  cd "$work/tap"
-  git add --all
-  if ! git diff --cached --quiet; then
-    git commit --quiet --message "Update formulas"
-    git push --quiet
+formulas() {
+  gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 || return 1
+  "$here/update-tap" "$work/tap" || return 1
+  cd "$work/tap" || return 1
+  git switch --quiet --create update-formulas || return 1
+  git add --all || return 1
+  if git diff --cached --quiet; then
+    return 0
   fi
-fi
+  if git fetch --quiet --depth 1 origin update-formulas 2> /dev/null &&
+    [ "$(git write-tree)" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+    return 0
+  fi
+  git commit --quiet --message "Update formulas" || return 1
+  git push --quiet --force origin update-formulas || return 1
+  if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number --jq '.[0].number // empty')" ]; then
+    gh pr create --repo umpty/homebrew-tap --head update-formulas --title "Update formulas" \
+      --body "Follows the latest releases." || return 1
+  fi
+}
 
-{ grep -E ': failed$' "$work/sync" || true
-  grep -E 'needs a person|not green|could not be merged|failed' "$work/merge" || true
-} | sed 's/^/- /' > "$work/open"
+"$here/merge-updates" > "$work/merge" || echo "merge-updates failed" >> "$work/merge"
+"$here/sync-all" > "$work/sync" || echo "sync-all failed" >> "$work/sync"
+(formulas) || echo "update-tap failed" >> "$work/sync"
+cat "$work/merge" "$work/sync"
 
-number=$(gh issue list --repo umpty/.github --state open --search "in:title \"$title\"" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+{ cat "$work/merge" "$work/sync"; } |
+  grep -E 'needs a person|not green|could not be merged|failed$' | sed 's/^/- /' > "$work/open" || true
+
+number=$(gh issue list --repo umpty/.github --state open --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
 if [ -s "$work/open" ]; then
   if [ -n "$number" ]; then
     gh issue edit "$number" --repo umpty/.github --body-file "$work/open"
@@ -32,4 +44,8 @@ if [ -s "$work/open" ]; then
   fi
 elif [ -n "$number" ]; then
   gh issue close "$number" --repo umpty/.github
+fi
+
+if grep -q 'failed$' "$work/merge" "$work/sync"; then
+  exit 1
 fi

@@ -17,6 +17,7 @@ A template is a repository named `template-<stack>` that a new project is copied
 | `.github/workflows/release.yml` | See below |
 | `.github/managed` | The paths the template owns, one per line |
 | `.github/platforms` | The runners of the systems the project supports, one per line. Belongs to the project |
+| `.github/packages` | Only when needed: the system packages a build on Linux takes, one per line. They are installed in the check and in the release. Belongs to the project. C++ uses `PACKAGES` in `project.mk` instead |
 | The manifest and lockfile of the language | Lockfile committed |
 | Sample code | A `greet` function, a thin entry point, a unit test and a test through the real entry point. Small enough to delete, complete enough to show the layout |
 
@@ -91,18 +92,18 @@ Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 
 ## tag.yml
 
-Runs on every push to `main` and does nothing unless the title of the merged commit is `Release vX.Y.Z`. Then it creates the tag and starts `release.yml` for it.
+Runs on every push to `main` and does nothing unless the title of the merged commit starts with `Release v` and a number. It refuses anything that is not exactly `Release vX.Y.Z`, with an optional prerelease, and a pull request that comes from a fork. Then it creates the tag and starts `release.yml` for it.
 
 ## release.yml
 
 Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 
 1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
-2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and `make sbom` and uploads the result as an artifact. In a stack without a version in the manifest, the tag is the version and the build stamps it into the program.
+2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` (Rust: `cargo build` per target) and `make sbom` and uploads the result as an artifact. In a stack without a version in the manifest, the tag is the version and the build stamps it into the program.
 3. `release` runs no project code. It downloads the artifact, writes `checksums.txt`, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all files in one step. A version with anything after the third number becomes a prerelease. For any other version it moves the `release` branch to the tag.
-4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing.
+4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing. crates.io takes no built artifact, so Rust checks out the tag there and packages it without running it.
 
-An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. It builds for the systems in `.github/platforms`: a project that drops one removes that line and nothing else. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
+An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. It builds for the systems in `.github/platforms`: a project that drops one removes that line and nothing else. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. Only the programs are installed, so each works as a single file: what it needs is inside it, or it is created on the first start. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
 
 ## Adding a template
 
@@ -116,4 +117,4 @@ An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` f
 
 1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
 2. A new requirement reaches existing projects through `scripts/sync-all`, which opens a pull request in every project that is behind. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
-3. `umpty/.github` is the one place that can break every project at once. Only the owner writes to it, and every change to it is run against one template before it is merged.
+3. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, the nightly worker leaves dependency updates in them to a person, and a change to a shared workflow is run against one template before it is merged.

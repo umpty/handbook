@@ -2,7 +2,7 @@
 
 ## Stack
 
-TypeScript in the browser. The back end follows [service.md](service.md), in TypeScript when sharing types is worth more than raw speed, otherwise Rust or Go. One repository, `web/` and `server/`, with the request and response types defined once.
+TypeScript in the browser. The back end follows [service.md](service.md), in TypeScript when sharing types is worth more than raw speed, otherwise Rust or Go. One repository: the server in the root, the front end in `web/`, as in [templates.md](../templates.md#two-stacks-in-one-repository), with the request and response types defined once.
 
 Use the platform first: HTML, CSS, `fetch`. Add a framework when the application has enough client side state to need one, and then pick one and use it everywhere.
 

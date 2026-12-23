@@ -74,7 +74,7 @@ All input from outside is hostile until parsed.
 ## Supply chain
 
 - Dependencies follow [dependencies.md](dependencies.md). `make audit` fails on a known vulnerability.
-- Lockfiles are committed. Builds use them. A new release of a dependency is not used until it is seven days old.
+- Lockfiles are committed. Builds use them. A new release of a dependency is not used until it is seven days old, unless it fixes a vulnerability. See [dependencies.md](dependencies.md#versions).
 - npm install scripts do not run. Python installs wheels where they exist. Rust build scripts and proc macros run at build time and are reviewed when a dependency is added.
 - Actions are pinned to a commit. Workflows get a read only token and request more per job.
 - A release is built by a job with read access only. The job that can sign, release and publish runs no project code.

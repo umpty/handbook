@@ -16,31 +16,45 @@ filter='
   | ([$checks[] | select(.name == "gate" and .conclusion == "SUCCESS")] | length > 0) as $gate
   | ([$checks[] | select((.conclusion // .state) | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not)] | length == 0) as $clean
   | ([.commits[].authors[].login] | unique) as $authors
-  | ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and $authors == ["dependabot[bot]"]) as $update
-  | (.headRefName == "sync-template" and .author.login == env.author and $authors == [env.committer]) as $sync
+  | ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and $authors == ["dependabot[bot]"]
+      and env.shared != "yes") as $update
+  | (.author.login == env.author and $authors == [env.committer]
+      and (.headRefName == "sync-template" or (.headRefName == "update-formulas" and env.name == "homebrew-tap"))) as $own
   | if .isCrossRepository or .isDraft then empty
-    elif ($update or $sync) and $gate and $clean then "merge \(.number) \(.headRefOid) \(.title)"
-    elif $update or $sync then "wait \(.number) \(.headRefOid) \(.title)"
+    elif ($update or $own) and $gate and $clean then "merge \(.number) \(.headRefOid) \(.title)"
+    elif $update or $own then "wait \(.number) \(.headRefOid) \(.title)"
     elif (.headRefName | startswith("dependabot/")) then "read \(.number) \(.headRefOid) \(.title)"
     else empty end
 '
 
-for name in $(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name'); do
+failed=0
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
+for name in $repos; do
   repo="umpty/$name"
-  gh pr list --repo "$repo" --limit 30 \
+  case "$name" in
+    .github | handbook | install | homebrew-tap) shared=yes ;;
+    *) shared=no ;;
+  esac
+  export name shared
+  if ! pulls=$(gh pr list --repo "$repo" --limit 30 \
     --json number,title,author,headRefName,headRefOid,isCrossRepository,isDraft,commits,statusCheckRollup \
-    --jq "$filter" |
-    while read -r action number commit title; do
-      case "$action" in
-        merge)
-          if gh pr merge "$number" --repo "$repo" --squash --delete-branch --match-head-commit "$commit" < /dev/null; then
-            echo "$name #$number merged: $title"
-          else
-            echo "$name #$number could not be merged: $title"
-          fi
-          ;;
-        wait) echo "$name #$number checks are not green: $title" ;;
-        read) echo "$name #$number needs a person: $title" ;;
-      esac
-    done
+    --jq "$filter"); then
+    echo "$name: reading the pull requests failed"
+    failed=1
+    continue
+  fi
+  while read -r action number commit title; do
+    case "$action" in
+      merge)
+        if gh pr merge "$number" --repo "$repo" --squash --delete-branch --match-head-commit "$commit" < /dev/null; then
+          echo "$name #$number merged: $title"
+        else
+          echo "$name #$number could not be merged: $title"
+        fi
+        ;;
+      wait) echo "$name #$number checks are not green: $title" ;;
+      read) echo "$name #$number needs a person: $title" ;;
+    esac
+  done <<< "$pulls"
 done
+exit "$failed"

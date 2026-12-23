@@ -14,7 +14,7 @@ The language of the programs that will use it.
 
 ## First slice
 
-The one function or type that is the reason the library exists, with its documentation example running as a test, released as `0.1.0` with the package on the GitHub release. It goes to the registry when the project goes public.
+The one function or type that is the reason the library exists, with its documentation example running as a test, built with `make build` and used from another project on your machine. The first release goes to the registry.
 
 ## Hard parts
 
@@ -31,7 +31,7 @@ The one function or type that is the reason the library exists, with its documen
 
 ## Tests
 
-Unit tests through the public interface only. Property tests for every invariant and round trip. Every documentation example is compiled and run. Fuzzing for anything that parses. CI runs the minimum and the newest language version.
+Unit tests through the public interface only. Property tests for every invariant and round trip. Every documentation example is compiled and run. Fuzzing for anything that parses. CI runs every language version the library promises: the pinned one through the template, any other as a job of its own that `gate` needs.
 
 ## Distribution
 

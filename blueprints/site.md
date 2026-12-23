@@ -4,6 +4,8 @@
 
 Static files. HTML and CSS written by hand or generated at build time, a small amount of TypeScript where behaviour is needed. No client side framework and no server unless a feature requires one.
 
+On GitHub Pages, where the stack `web` publishes, the limits in [web.md](../web.md#what-pages-cannot-do) apply: no response headers, no caching rules, no server side redirects. A site that needs those is hosted elsewhere.
+
 ## Shape
 
 - Content in plain files, one template layer, one stylesheet built from design tokens. See [design.md](../design.md).

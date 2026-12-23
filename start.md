@@ -38,7 +38,7 @@ Clone the handbook once. Then, from the directory that will contain the project,
 <path to handbook>/scripts/new-project <name> <stack> <tool|application|product> "<description>"
 ```
 
-The description is the one sentence purpose, without a final period, quotes, backslashes or angle brackets. It becomes the repository description, the manifest description and the first line of the README.
+The description is the one sentence purpose, without a final period, quotes, backslashes, ampersands or angle brackets. It becomes the repository description, the manifest description and the first line of the README.
 
 The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. The result is a public repository with the checks, the workers and the protections in place. See [releases.md](releases.md#in-public-from-the-start) for what that asks, and for the reasons to add `--private`.
 
@@ -53,7 +53,7 @@ The script copies the template, renames it, adds the empty documents and runs `m
 
 The first slice is the thinnest path that runs end to end: real input, real output, one test that proves it, CI green. Each blueprint names its first slice.
 
-The first slice is not a release: its artifact is built with `make build` and installed locally. The first tag is pushed when the bar in [quality.md](quality.md) is met. Where two blueprints apply, the first slice is that of the more specific one.
+The first slice is not a release: its artifact is built with `make build` and installed locally. The first release pull request is opened when the bar in [quality.md](quality.md) is met. Where two blueprints apply, the first slice is that of the more specific one.
 
 Every slice after that adds one capability, complete with tests, and leaves `make check` green. A project is never more than one slice away from a working state. The sample code from the template is deleted in the slice that makes it unused. See [process.md](process.md).
 

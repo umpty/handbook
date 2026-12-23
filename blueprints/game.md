@@ -47,7 +47,7 @@ The simulation runs headless: scripted inputs, asserted state, replays kept as r
 
 ## Distribution
 
-Signed builds per platform on the GitHub release, as in [desktop-app.md](desktop-app.md#distribution). Store builds add the tooling of the store as an optional build feature. A store kit is never committed.
+A browser game is published as in [web.md](../web.md): saves can be exported, sound starts after the first input, and it works offline once loaded. A native game ships signed builds per platform on the GitHub release, as in [desktop-app.md](desktop-app.md#distribution). Store builds add the tooling of the store as an optional build feature. A store kit is never committed.
 
 ## Finished when
 

@@ -6,7 +6,7 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 
 - Before 1.0 a minor version may break things. 1.0 is released when the interface is one we are willing to keep.
 - Every breaking change is written into the release notes by hand, with the migration.
-- After 1.0 nothing is removed before one minor release in which it still works and warns, naming the replacement.
+- After 1.0 something is removed only in a major version, after at least one minor release in which it still worked and warned, naming the replacement.
 - Only the latest release gets fixes, unless the README names older lines.
 - A prerelease is tagged with a hyphen, in the spelling the language requires, and is marked as such on GitHub.
 
@@ -28,7 +28,7 @@ Publishing uses trusted publishing. No registry token is stored anywhere. The pu
 - PyPI: add the repository, `release.yml` and the environment `release` as a pending publisher. The first release creates the project.
 - NuGet: add a policy for the owner with the repository, `release.yml` and the environment `release`, and allow new packages. It is active for seven days until the first upload. The variable `NUGET_USER` holds the account name.
 - crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand from a clean checkout of the tag, with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package.
-- Languages without a registry step (Go, Swift, C++) or with a registry that reads tags by itself (PHP) have no publish job.
+- Languages without a registry step (Go, Swift, C++, Kotlin) or with a registry that reads tags by itself (PHP) have no publish job.
 
 Then set the repository variable `PUBLISH` to `true`. A project that is not a package leaves it unset.
 
@@ -42,15 +42,15 @@ gh attestation verify <file> --repo umpty/<name>
 
 ## A bad release
 
-A published version is never replaced. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
+A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
 
 ## In public from the start
 
 A project is public from its first commit. That makes every worker, on every system, free of charge, and turns on the protections that only exist for public repositories. `scripts/protect` applies them, and `scripts/new-project` calls it:
 
-- `main`: no deletion, no force push, linear history, signed commits, changes only through a pull request with the `gate` check green, squash merged.
-- `release` and the `v*` tags: they never move back, and a released version cannot be changed or removed.
-- Secret scanning that blocks a push with a secret in it, code scanning, alerts and fixes for vulnerable dependencies, private vulnerability reporting.
+- `main`: no deletion, no force push, linear history, changes only through a pull request with the `gate` check green, squash merged.
+- `release` and the `v*` tags: they never move back. A released version cannot be changed, and its name cannot be used again.
+- Secret scanning that blocks a push with a secret in it, code scanning for the languages it knows (not PHP), alerts and fixes for vulnerable dependencies, private vulnerability reporting.
 - The `release` environment, which only a `v*` tag can use.
 
 Working in public asks two things. Nothing private is ever committed, not even for a moment: assume everything pushed is copied within seconds. And until the first release the README says under its first sentence: `Not released yet.`
