@@ -37,3 +37,7 @@ The package ships `py.typed`. Entry points are declared in `[project.scripts]`.
 ## Performance
 
 Python is chosen where speed is not the point. If a profile shows a hot spot, fix the algorithm first. If that is not enough, that part belongs in Rust.
+
+## Release
+
+A wheel and a source distribution on the GitHub release. With `PUBLISH` set, they go to PyPI.

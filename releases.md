@@ -7,17 +7,17 @@ Semantic versioning. Before 1.0 a minor version may break things and says so in 
 ## Shipping a version
 
 1. `main` is green and the program has been run by hand through its main flows.
-2. Set the version in `Cargo.toml`, `pyproject.toml` or `package.json`, refresh the lockfile, commit as `Release vX.Y.Z`.
+2. Set the version in the manifest, run `make lock`, commit as `Release vX.Y.Z`.
 3. Tag that commit `vX.Y.Z` and push the tag.
 
 The release workflow then:
 
 - Runs every check again.
 - Fails if the tag does not match the version in the manifest.
-- Builds the artifacts: binaries for Linux, macOS and Windows for Rust, a wheel and source distribution for Python, a package tarball for TypeScript.
+- Builds the artifacts users install. The page of each language says which.
 - Creates the GitHub release with generated notes and the artifacts attached.
 - Attaches a build attestation when the repository is public.
-- Publishes to crates.io, PyPI or npm when the repository variable `PUBLISH` is `true`.
+- Publishes to the registry of the language when the repository variable `PUBLISH` is `true`, for the languages that have one with trusted publishing.
 
 ## Publishing to a registry
 

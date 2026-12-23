@@ -54,3 +54,7 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 - Release builds use the profile from the template.
 - Measure with `criterion` before and after. Keep the benchmark in the repository.
 - Do not clone to satisfy the borrow checker in a hot path. Fix the ownership.
+
+## Release
+
+Binaries for Linux, macOS and Windows on the GitHub release. With `PUBLISH` set, the crate goes to crates.io.

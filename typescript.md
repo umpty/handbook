@@ -42,3 +42,7 @@ ES modules only. Imports carry the `.ts` extension.
 ## Preferred packages
 
 `zod` (validation), `fast-check` (property tests). Everything else: look in Node first.
+
+## Release
+
+The package tarball on the GitHub release. With `PUBLISH` set, it goes to npm.
