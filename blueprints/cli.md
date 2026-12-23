@@ -18,7 +18,7 @@ Behaviour follows [interface.md](../interface.md#command-line).
 
 ## First slice
 
-One command, one real input, one line of real output, one wrong input with its message and exit code, an integration test that runs the binary, and a release build that installs with one command.
+One command, one real input, one line of real output, one wrong input with its message and exit code, an integration test that runs the binary, and a build from `make build` installed locally.
 
 ## Hard parts
 

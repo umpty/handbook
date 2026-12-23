@@ -14,15 +14,17 @@
 | Unit | Core logic, in memory, fast | built in test runners |
 | Integration | The program through its real entry points: the binary, the HTTP interface, real files in a temporary directory | built in test runners |
 | Property | Parsers, encoders, data structures, anything with an invariant or a round trip | proptest, hypothesis, fast-check |
-| Fuzz | Anything that parses untrusted bytes | cargo-fuzz |
+| Fuzz | Anything that parses untrusted bytes | cargo-fuzz, `go test -fuzz`, atheris, libFuzzer |
+| End to end | A web interface in real browser engines | Playwright |
+| Accessibility | Every screen | axe-core, and a person with a screen reader |
 | Snapshot | Large structured output such as rendered text or generated files | insta |
-| Benchmark | Any claim about speed, and every budget in `docs/architecture.md` | criterion |
+| Benchmark | Any claim about speed, and every budget in the brief or in `docs/architecture.md`. Worst case budgets (callback, frame, start time) record the maximum and high percentiles over a long run, not an average | criterion for throughput, a harness in the repository for worst case |
 
 Most tests are unit tests. Every feature has at least one integration test that runs it the way a user does.
 
 ## Rules
 
-- Tests are deterministic. No dependence on the clock, random seeds, test order, the network or the machine.
+- Tests are deterministic. No dependence on the clock, test order, the network or the machine. Randomness is seeded, and a failing property test prints the seed that reproduces it.
 - Unit tests touch no network and no shared files. Integration tests use temporary directories and local servers.
 - Prefer the real thing over a mock when it is cheap: a real file, a real in memory database. Mock only what is slow, external or nondeterministic.
 - A test has one reason to fail and a name that states the behaviour: `rejects_path_outside_root`.
@@ -32,13 +34,13 @@ Most tests are unit tests. Every feature has at least one integration test that 
 
 ## Coverage
 
-`make test` fails below 90 percent line coverage. Coverage is a floor that catches untested code. It is not a goal, and a covered line is not a tested behaviour.
+`make test` fails below 90 percent line coverage, counted over every source file, also the ones no test loads. Some stacks hold branches and functions to the same floor. Coverage is a floor that catches untested code. It is not a goal, and a covered line is not a tested behaviour.
 
-A project may set a different floor in its own configuration when a large part of it cannot run headless, such as a graphical shell. It states the reason in `CONTRIBUTING.md` and never goes below 80.
+The floor applies to the core of a project. A project where a large part cannot run headless, such as a graphical shell, sets `COVERAGE` in `project.mk`, states the reason in `CONTRIBUTING.md` and never goes below 80.
 
 ## Benchmarks
 
-A performance budget is a number in `docs/architecture.md` with a benchmark that measures it. A change that claims to be faster shows the numbers before and after. Benchmarks live in the repository and run on demand, not on every push.
+A performance budget is a number in the brief or in `docs/architecture.md` with a benchmark that measures it. A change that claims to be faster shows the numbers before and after. Benchmarks live in the repository and run on demand, not on every push.
 
 ## Beyond tests
 

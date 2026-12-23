@@ -16,7 +16,7 @@ The shape for a specific kind of software is in the [blueprints](blueprints/READ
 
 ## Tool
 
-`docs/brief.md` and a README are enough. The layout is the template layout. Split into modules when a file passes a few hundred lines or holds two unrelated ideas.
+`docs/brief.md` and a README are enough. The layout is the template layout. Split into modules when a file passes about 500 lines or holds two unrelated ideas.
 
 ## Application
 
@@ -45,9 +45,11 @@ Everything above, plus:
 
 ### Real time code
 
-Code on an audio or render thread follows stricter rules:
+Audio threads are hard real time. A missed deadline is a defect.
 
-- No allocation, no locks that can block, no file or network access, no logging that can block.
-- Communication with other threads goes through lock free queues or atomics.
+- No allocation or deallocation, no locks that can block, no file or network access, no logging that can block, no waiting on another thread.
+- Communication with other threads goes through atomics or bounded, preallocated single producer single consumer queues.
 - Buffers are sized up front. The worst case is bounded and measured.
 - These paths are isolated in their own module so the rules can be reviewed in one place.
+
+Render and simulation loops are soft real time. They hold a frame budget: no blocking calls, no file or network access, and no allocation in the steady state.

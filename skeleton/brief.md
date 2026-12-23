@@ -1,5 +1,12 @@
 # Brief
 
+| | |
+|---|---|
+| Size | |
+| Blueprint | |
+| Stack | |
+| Owner | |
+
 ## Problem
 
 What is hard, slow or impossible today, and for whom.
@@ -10,15 +17,19 @@ Who uses this, in what situation, and what they already know.
 
 ## Prior art
 
-The best existing tools for this problem. For each: what it gets right, what it gets wrong, and what we take from that.
+The best existing tools for this problem, each used before writing this.
 
-| Tool | Gets right | Gets wrong |
-|---|---|---|
-| | | |
+| Tool | Gets right | Gets wrong | We take |
+|---|---|---|---|
+| | | | |
 
 ## What makes this one worth using
 
 The one or two things this project does clearly better than everything in the table. If there is nothing, the project is not ready to start.
+
+## Stack
+
+Why this stack, following [stack.md](https://github.com/umpty/handbook/blob/main/stack.md), and what was ruled out.
 
 ## Scope
 
@@ -27,6 +38,20 @@ What the first release does.
 ## Non goals
 
 What it will not do.
+
+## Budgets
+
+| Budget | Target | Measured by |
+|---|---|---|
+| | | |
+
+## Entry points
+
+What takes input from outside and what each is defended against. An application or product keeps this in `docs/architecture.md`.
+
+## Deviations
+
+From the blueprint, each with its reason.
 
 ## Done
 

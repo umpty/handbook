@@ -23,7 +23,7 @@ Formatting and most style questions are settled by the formatter and the linter.
 - Code says what. Comments say why, and only when the why is not obvious.
 - Public items get a short doc comment: what it does, what it returns, when it fails.
 - No commented out code, no change history in comments, no decorative banners.
-- `TODO` is not allowed without an issue reference, and unfinished work does not ship.
+- No `TODO` comments. Planned work is an issue, and unfinished work does not ship.
 
 ## Errors
 

@@ -2,19 +2,23 @@
 
 ## Toolchain
 
-- Stable Rust through rustup, pinned in `rust-toolchain.toml`. Edition 2024.
+- Rust through rustup. The exact version is pinned in `rust-toolchain.toml` and moved by Dependabot. Edition 2024.
+- `rust-version` in `Cargo.toml` states the oldest Rust the project builds with. Raising it is a minor version at least.
 - `Cargo.lock` is committed, for libraries too.
-- `make check` needs `cargo-deny` and `cargo-llvm-cov`.
+- `make setup` installs `cargo-deny`, `cargo-llvm-cov` and `cargo-machete`.
+- `.cargo/config.toml` keeps cargo from locking a release that is less than seven days old.
 
 ## Lints
 
-The template sets these in `Cargo.toml`, and CI denies every warning:
+The template sets these in `Cargo.toml`, and `make lint` denies every warning, cargo's own included:
 
-- `unsafe_code = "forbid"`
-- `clippy::all` and `clippy::pedantic`
-- `unwrap_used`, `dbg_macro`, `todo`, `unimplemented`
+- `unsafe_code = "deny"`, plus `#![forbid(unsafe_code)]` at the top of every crate that has none.
+- `clippy::all` and `clippy::pedantic`, also on public items.
+- `unwrap_used`, `get_unwrap`, `unwrap_in_result`, `panic_in_result_fn`, `dbg_macro`, `todo`, `unimplemented`, `mem_forget`, `rc_mutex`.
+- `allow_attributes` and `allow_attributes_without_reason`: a suppression is `#[expect(..., reason = "...")]`.
+- `undocumented_unsafe_blocks`, `unreachable_pub`, `unused_qualifications`, `unused_lifetimes`, `trivial_numeric_casts`, `non_ascii_idents`.
 
-In a workspace they move to `[workspace.lints]` and every crate sets `lints.workspace = true`.
+In a workspace the tables move to `[workspace.lints]` and every crate sets `[lints] workspace = true`. A crate that forgets fails `make lint`.
 
 ## Layout
 
@@ -22,32 +26,48 @@ In a workspace they move to `[workspace.lints]` and every crate sets `lints.work
 |---|---|
 | Tool | `src/lib.rs` holds the logic, `src/main.rs` only parses arguments and calls it |
 | Application | Modules by feature under `src/`, integration tests under `tests/` |
-| Product | Workspace: `crates/<name>-core`, further crates per component, one binary crate. Shared dependencies in `[workspace.dependencies]` |
+| Product | Workspace: `crates/<name>-core`, further crates per component, one binary crate. The version is set once in `[workspace.package]`, shared dependencies in `[workspace.dependencies]` |
+
+A path dependency on a crate that is published also carries its `version`. A crate that is not published sets `publish = false`.
 
 ## Errors
 
 - Libraries define their own error enum with `thiserror`. Binaries may use `anyhow` at the top level.
 - `unwrap` and `expect` are for tests and for cases that are provably impossible, with the proof in the message.
 - No `panic!` on input from outside.
+- A program writes to stdout through a locked handle and treats a broken pipe as the end of output. `println!` panics on it.
 
 ## Unsafe
 
-Forbidden by default. A project that needs it (FFI, audio callbacks, SIMD) does this:
+Denied by default. A project that needs it (FFI, audio callbacks, SIMD) does this:
 
-- Lowers the lint to `deny` in exactly one crate or module, named for what it wraps.
+- Keeps it in one crate or one module, named for what it wraps, and marks that module `#[expect(unsafe_code, reason = "...")]`. Every other crate keeps `#![forbid(unsafe_code)]`.
 - Wraps every unsafe block in a safe interface.
 - Puts a `// SAFETY:` comment on every block stating why the invariants hold.
-- Runs the tests of that module under Miri in CI.
+- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library, under the sanitizers.
 
 ## Concurrency
 
 - Threads and channels first. An async runtime only when the program is dominated by network I/O, and then `tokio`.
-- No blocking calls inside async code.
+- No blocking calls inside async code. No lock held across an await.
 - Shared state goes behind one owner. Prefer message passing over `Arc<Mutex<_>>`.
+- A library does not choose a runtime for its caller.
+
+## Dependencies
+
+- `make audit` runs `cargo deny` with every feature on: advisories, the license list, wildcard versions and unknown sources.
+- Build scripts and proc macros run on the build machine. Look at them when adding a dependency.
+- Optional features are additive. Turning one on never removes or changes anything.
 
 ## Preferred crates
 
 Use these before looking further: `clap` (arguments), `serde` (serialization), `thiserror` and `anyhow` (errors), `tracing` (logging), `tokio` (async), `reqwest` with rustls (HTTP), `rusqlite` (local storage), `proptest` (property tests), `criterion` (benchmarks), `insta` (snapshots).
+
+## Tests
+
+- `make test` runs unit and integration tests under coverage, then the documentation tests.
+- Fuzz targets live in a `fuzz/` crate outside the workspace and run with `cargo-fuzz` on nightly.
+- A published library checks its interface for breaking changes with `cargo-semver-checks` before a release.
 
 ## Performance
 
@@ -57,4 +77,6 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 
 ## Release
 
-Binaries for Linux, macOS and Windows on the GitHub release. With `PUBLISH` set, the crate goes to crates.io.
+Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. The checks run on Linux, macOS and Windows before the build.
+
+With `PUBLISH` set to `true`, every crate that is not marked `publish = false` goes to crates.io. The first version of each crate is published by hand. See [releases.md](releases.md#publishing-to-a-registry).

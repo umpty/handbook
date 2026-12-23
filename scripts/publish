@@ -9,21 +9,46 @@ fi
 name=$1
 repo="umpty/$name"
 
-conclusion=$(gh run list --repo "$repo" --workflow ci --branch main --limit 1 --json conclusion --jq '.[0].conclusion')
-if [ "$conclusion" != success ]; then
-  echo "publish: the last ci run on main is not green" >&2
+fail() {
+  echo "publish: $1" >&2
   exit 1
+}
+
+command -v gitleaks > /dev/null || fail "gitleaks is not installed"
+
+for shared in .github handbook; do
+  if [ "$name" != "$shared" ] && [ "$(gh api "repos/umpty/$shared" --jq .visibility)" != public ]; then
+    fail "umpty/$shared must be public first. A public repository cannot call a workflow in a private one"
+  fi
+done
+
+head=$(gh api "repos/$repo/commits/main" --jq .sha)
+conclusion=$(gh run list --repo "$repo" --workflow ci --branch main --commit "$head" --limit 1 --json conclusion --jq '.[0].conclusion')
+if [ "$conclusion" != success ]; then
+  fail "ci has not passed on the latest commit of main"
 fi
 
-echo "This makes $repo public, including its full history."
+scan=$(mktemp -d)
+trap 'rm -rf "$scan"' EXIT
+gh repo clone "$repo" "$scan/repo" -- --quiet --mirror
+gitleaks git --redact --no-banner "$scan/repo" || fail "the history contains secrets. Publish a cleaned history as a new repository instead"
+
+echo "This makes $repo public: every branch, tag, commit and pull request ever pushed."
+echo "Workflow runs and their logs become public too, so the existing ones are deleted first."
 read -r -p "Type the repository name to continue: " answer
 if [ "$answer" != "$name" ]; then
-  echo "publish: cancelled" >&2
-  exit 1
+  fail "cancelled"
 fi
+
+gh run list --repo "$repo" --limit 1000 --json databaseId --jq '.[].databaseId' |
+  while IFS= read -r run; do
+    gh run delete "$run" --repo "$repo"
+  done
 
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
 
+gh api -X PUT "repos/$repo/vulnerability-alerts"
+gh api -X PUT "repos/$repo/automated-security-fixes"
 gh api -X PUT "repos/$repo/private-vulnerability-reporting"
 
 gh api -X PATCH "repos/$repo" --silent --input - <<'JSON'
@@ -38,7 +63,10 @@ JSON
 gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=configured ||
   echo "publish: code scanning has no default setup for this repository" >&2
 
-gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
+rulesets=$(gh api "repos/$repo/rulesets" --jq '.[].name')
+
+if ! grep -qx main <<< "$rulesets"; then
+  gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
 {
   "name": "main",
   "target": "branch",
@@ -47,9 +75,41 @@ gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
   "rules": [
     { "type": "deletion" },
     { "type": "non_fast_forward" },
-    { "type": "required_linear_history" }
+    { "type": "required_linear_history" },
+    { "type": "required_signatures" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": ["squash"]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [{ "context": "gate", "integration_id": 15368 }]
+      }
+    }
   ]
 }
 JSON
+fi
+
+if ! grep -qx tags <<< "$rulesets"; then
+  gh api -X POST "repos/$repo/rulesets" --silent --input - <<'JSON'
+{
+  "name": "tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
+  "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }]
+}
+JSON
+fi
 
 echo "https://github.com/$repo"

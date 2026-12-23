@@ -14,7 +14,16 @@ fi
 
 cd "$1"
 name=$2
-export NEW_DESCRIPTION=$3
+description=${3%.}
+
+if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || [[ $name == template-* ]]; then
+  echo "rename-project: name must be lowercase kebab case and not start with template-" >&2
+  exit 2
+fi
+if [ -z "$description" ] || [[ $description == *[\"\\\<\>]* ]]; then
+  echo "rename-project: description must not be empty or contain quotes, backslashes or angle brackets" >&2
+  exit 2
+fi
 
 old=$(sed -n 's/^# \(template-[a-z0-9]*\)$/\1/p' README.md | head -n 1)
 if [ -z "$old" ]; then
@@ -30,6 +39,7 @@ camel() {
   perl -e 'my @parts = split /-/, $ARGV[0]; print shift(@parts), map { ucfirst } @parts' "$1"
 }
 
+export NEW_DESCRIPTION=$description
 export OLD_KEBAB=$old NEW_KEBAB=$name
 export OLD_SNAKE=${old//-/_} NEW_SNAKE=${name//-/_}
 export OLD_FLAT=${old//-/} NEW_FLAT=${name//-/}
@@ -38,24 +48,26 @@ OLD_CAMEL=$(camel "$old") NEW_CAMEL=$(camel "$name")
 export OLD_PASCAL NEW_PASCAL OLD_CAMEL NEW_CAMEL
 
 # shellcheck disable=SC2016 # perl expands these, not the shell
-substitute='
-  s/Starting point for umpty [^"<]*? projects/$ENV{NEW_DESCRIPTION}/g;
+names='
   s/\Q$ENV{OLD_KEBAB}\E/$ENV{NEW_KEBAB}/g;
   s/\Q$ENV{OLD_SNAKE}\E/$ENV{NEW_SNAKE}/g;
   s/\Q$ENV{OLD_PASCAL}\E/$ENV{NEW_PASCAL}/g;
   s/\Q$ENV{OLD_CAMEL}\E/$ENV{NEW_CAMEL}/g;
   s/\Q$ENV{OLD_FLAT}\E/$ENV{NEW_FLAT}/g;
 '
+# shellcheck disable=SC2016 # perl expands these, not the shell
+text='s/Starting point for umpty [^"<]*? projects/$ENV{NEW_DESCRIPTION}/g;'
 
-git grep -Ilz '' | xargs -0 perl -pi -e "$substitute"
+git grep -Ilz '' | xargs -0 perl -pi -e "$names $text"
 
 git ls-files -z | while IFS= read -r -d '' path; do
-  target=$(printf '%s' "$path" | perl -pe "$substitute")
+  target=$(printf '%s' "$path" | perl -pe "$names")
   if [ "$target" != "$path" ]; then
     mkdir -p "$(dirname "$target")"
     git mv "$path" "$target"
   fi
 done
+find . -type d -empty -not -path './.git/*' -delete
 
 if [ "$lock" = true ]; then
   make lock

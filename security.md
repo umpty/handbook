@@ -2,7 +2,7 @@
 
 ## Threat model
 
-Every application and product has a threats section in `docs/architecture.md`, written before the first feature and updated when the surface changes:
+Every application and product has a threats section in `docs/architecture.md`, written before the first feature and updated when the surface changes. A tool keeps the short form under Entry points in `docs/brief.md`.
 
 - **Assets.** What is worth protecting: user data, credentials, the machine it runs on.
 - **Entry points.** Everything that takes input: arguments, files, network, environment, plugins, clipboard.
@@ -20,13 +20,13 @@ All input from outside is hostile until parsed.
 - Queries: always parameters. Never string concatenation.
 - Output into HTML, terminals, logs or other formats is escaped for that format.
 - Deserialization never executes code. No `pickle`, no `eval`, no dynamic imports from data.
-- Outgoing requests to user supplied addresses are checked against internal ranges.
-- Archives are extracted with path and size checks.
+- Outgoing requests to user supplied addresses are checked against internal ranges after resolution, connect to the address that was checked, and follow a redirect only after the same check.
+- Archives are extracted with path, size and symlink checks.
 
 ## Secrets
 
-- Never in the repository, in history, in test fixtures or in logs. CI scans the full history on every run.
-- Read from the environment or the operating system keychain. `.env` is ignored.
+- Never in the repository, in history, in test fixtures or in logs. CI scans every branch and tag on every run, and `scripts/publish` scans the complete history before a repository goes public.
+- Read from a file readable by the owner only, the operating system keychain, a secret store, or the environment. Never from a command line option: it shows in the process list and the shell history. `.env` is ignored.
 - Compared in constant time. Kept in memory no longer than needed.
 - A leaked secret is revoked first and cleaned up second.
 
@@ -34,37 +34,59 @@ All input from outside is hostile until parsed.
 
 - Never invent it. Use the platform or a well known, maintained library.
 - Randomness for anything security related comes from the operating system.
-- Passwords are stored with argon2id. Data at rest uses an authenticated cipher.
+- Passwords are stored with argon2id, at least 19 MiB of memory, 2 iterations, 1 lane. Data at rest uses an authenticated cipher.
 - TLS verification is never disabled, not in tests either.
+
+## Web
+
+- The session is a cookie named with the `__Host-` prefix, with `Secure`, `HttpOnly`, `SameSite=Lax` or `Strict`, and `Path=/`. Its value is at least 128 random bits. The session itself lives on the server.
+- No session identifier or token in `localStorage` or `sessionStorage`.
+- A new identifier after sign in and after any change of privilege. An idle and an absolute timeout, enforced on the server. Sign out and a password change end the session on the server.
+- State never changes on GET. A state changing request from another site is refused: check `Sec-Fetch-Site`, fall back to `Origin`, or use the token of the framework. `SameSite` alone is not the defence.
+- Content Security Policy: `script-src` by nonce or hash with `'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. Add `require-trusted-types-for 'script'` where the code allows.
+- Every response sends `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off what is unused, and `Cross-Origin-Opener-Policy: same-origin`. No `X-XSS-Protection`, no `X-Powered-By`, no server version.
+- CORS allows named origins. Never `*` with credentials.
+- Sign in: passkeys or an identity provider before passwords of our own. Where passwords exist: at least 15 characters as the only factor, 8 with a second factor, at least 64 accepted, no composition rules, no forced rotation, checked against breached passwords, paste and password managers allowed. Attempts are rate limited. Answers do not reveal whether an account exists.
+- Authorization is checked on the server for every request and every object.
 
 ## Defaults
 
 - Least privilege: the program asks for no more access than it needs.
 - Deny by default: access is granted by an allow list.
-- A listener binds to localhost unless configured otherwise. Anything exposed further requires authentication.
+- A listener binds to localhost unless configured otherwise. Anything exposed further requires authentication. A container image listens on all interfaces of its own network; that is the configured exception.
 - Files holding user data or credentials are created readable by the owner only.
 - No telemetry and no network calls the user did not ask for. Update checks are opt in.
 - Debug features do not exist in release builds.
 
+## Updates and plugins
+
+- An updater installs only artifacts whose signature verifies against a key shipped in the program, over TLS, and refuses a downgrade.
+- Plugins and scripts run behind a defined interface with explicitly granted capabilities. Where a plugin is native code it has the full rights of its process: say so in the threats section and isolate it in its own process.
+- Desktop releases are signed and notarized on macOS and signed on Windows. See [blueprints/desktop-app.md](blueprints/desktop-app.md#distribution).
+
 ## Memory safety
 
-Rust projects forbid `unsafe`. The exception and its rules are in [rust.md](rust.md#unsafe). Parsers of untrusted input are fuzzed.
+- Rust projects deny `unsafe`. The exception and its rules are in [rust.md](rust.md#unsafe).
+- C and C++ build with the compiler hardening flags of the platform, and their tests run under AddressSanitizer and UndefinedBehaviorSanitizer in CI.
+- Native code called from another language follows the same rules as Rust `unsafe`: one module, a safe wrapper, tests against the real library.
+- Parsers of untrusted input are fuzzed.
 
 ## Supply chain
 
 - Dependencies follow [dependencies.md](dependencies.md). `make audit` fails on a known vulnerability.
-- Lockfiles are committed. Builds use them.
+- Lockfiles are committed. Builds use them. A new release of a dependency is not used until it is seven days old.
+- npm install scripts do not run. Python installs wheels where they exist. Rust build scripts and proc macros run at build time and are reviewed when a dependency is added.
 - Actions are pinned to a commit. Workflows get a read only token and request more per job.
-- Packages are published through trusted publishing, never with a stored token. Release artifacts of public repositories carry a build attestation.
-- Dependency install scripts do not run.
+- A release is built by a job with read access only. The job that can sign, release and publish runs no project code.
+- Packages are published through trusted publishing from a protected environment, never with a stored token. Release artifacts of public repositories carry a build attestation, and a released version cannot be changed afterwards.
 
 ## Vulnerabilities
 
-Reports come in through private vulnerability reporting on the repository. A confirmed report gets a fix, a release and a published advisory that credits the reporter. The fix is not discussed in public before the release.
+Reports come in through private vulnerability reporting on the repository. A report gets a reply within 7 days. A confirmed one is fixed and disclosed within 90 days, in a release with a published advisory that credits the reporter. The fix is not discussed in public before the release.
 
 ## Before going public
 
-- The threats section matches the code.
+- The threats section, or the entry points in the brief, match the code.
 - Every entry point has tests with malformed and oversized input.
-- The full history is free of secrets and private data.
+- Every branch, tag and pull request is free of secrets and private data.
 - The program has been run with the lowest privileges it claims to need.

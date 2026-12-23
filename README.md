@@ -10,6 +10,7 @@ How umpty software is built. Every repository follows it. Where a project has to
 |---|---|
 | [start.md](start.md) | How does a project begin? |
 | [process.md](process.md) | How is a project picked up, how does a change get made, and when is it done? |
+| [stack.md](stack.md) | Which language fits this project? |
 | [blueprints](blueprints/README.md) | What is the known good shape for this kind of software? |
 | [architecture.md](architecture.md) | How is a codebase structured, from a small tool to a large product? |
 | [code.md](code.md) | What does good code look like here? |
@@ -29,7 +30,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 ## Principles
 
 1. **Finished beats broad.** A small thing that fully works is worth more than a large thing that mostly works. Scope is cut before quality is.
-2. **The checks are the standard.** `make check` is the same on every machine and in CI. A rule that is not checked is advice. A check is never weakened to get a change through.
+2. **The checks are the standard.** `make check` runs the same lint, tests and audit on every machine and in CI. CI adds the repository checks: secret scan, workflow audit, spelling, text rules and layout. A rule that is not checked is advice. A check is never weakened to get a change through.
 3. **Correct, then clear, then fast.** Speed is claimed only with a measurement next to it.
 4. **Safe by default.** The default configuration is the secure one. Unsafe behaviour is opt in and named as such.
 5. **Boring where it does not matter.** Standard tools, standard layouts, few dependencies. Invention goes into the product, not the plumbing.
@@ -40,10 +41,11 @@ For maintainers of the standard itself: [templates.md](templates.md).
 
 | Script | Does |
 |---|---|
-| `scripts/new-project <name> <stack> <tool\|application\|product> "<description>"` | Creates a private repository from `template-<stack>`, renames it, adds the documents the size requires, applies the settings, verifies `make check` and pushes |
-| `scripts/sync-project <directory>` | Brings the files a template owns in a project up to date with the current template, as uncommitted changes to review |
-| `scripts/publish <name>` | Makes a repository public and turns on the protections that only exist for public repositories |
-| `scripts/org-policy` | Applies the organization wide Actions policy. Needs a token with `admin:org` |
+| `scripts/new-project <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the private repository, pushes and applies the settings |
+| `scripts/rename-project <directory> <name> "<description>"` | The rename step on its own. Used by the other scripts |
+| `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
+| `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
+| `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |
 
 ## License
 

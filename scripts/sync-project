@@ -8,27 +8,36 @@ fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$1"
+cd "$(git rev-parse --show-toplevel)"
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "sync-project: the working tree is not clean" >&2
   exit 1
 fi
-
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-name=${repo#*/}
-description=$(gh repo view --json description --jq .description)
-template=$(gh api "repos/$repo" --jq '.template_repository.full_name // empty')
-if [ -z "$template" ]; then
-  echo "sync-project: $repo was not created from a template" >&2
+if [ ! -f .github/template ]; then
+  echo "sync-project: .github/template is missing, so the template of this project is unknown" >&2
   exit 1
 fi
 
+stack=$(head -n 1 .github/template)
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+name=${repo#*/}
+description=$(gh repo view --json description --jq .description)
+
 fresh=$(mktemp -d)
 trap 'rm -rf "$fresh"' EXIT
-gh repo clone "$template" "$fresh/template" -- --quiet --depth 1
+gh repo clone "umpty/template-$stack" "$fresh/template" -- --quiet --depth 1
 "$here/rename-project" --no-lock "$fresh/template" "$name" "$description"
 
-while IFS= read -r path; do
+while IFS= read -r path || [ -n "$path" ]; do
+  if [ -f .github/unmanaged ] && grep -qxF "$path" .github/unmanaged; then
+    echo "sync-project: skipped $path, owned by the project" >&2
+    continue
+  fi
+  if [ ! -f "$fresh/template/$path" ]; then
+    echo "sync-project: the template lists $path but does not have it" >&2
+    exit 1
+  fi
   mkdir -p "$(dirname "$path")"
   cp "$fresh/template/$path" "$path"
 done < "$fresh/template/.github/managed"

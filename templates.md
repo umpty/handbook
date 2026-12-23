@@ -1,6 +1,6 @@
 # Templates
 
-A template is a repository named `template-<stack>` that a new project is created from. Every template meets this contract, so every project behaves the same whatever it is written in.
+A template is a repository named `template-<stack>` that a new project is copied from. Every template meets this contract, so every project behaves the same whatever it is written in.
 
 ## Files
 
@@ -8,32 +8,43 @@ A template is a repository named `template-<stack>` that a new project is create
 |---|---|
 | `README.md` | Opens with the logo, then `# template-<stack>`, then `Starting point for umpty <Language> projects.` The shape from [writing.md](writing.md#readme) |
 | `LICENSE` | MIT |
-| `CONTRIBUTING.md` | Points to this handbook, names `make check`, lists what must be installed |
+| `CONTRIBUTING.md` | Points to this handbook, names `make check`, lists what must be installed. A project records its deviations here |
 | `Makefile` | The targets below |
 | `.editorconfig`, `.gitignore` | |
 | `.github/logo.svg` | The umpty mark, replaced per project |
 | `.github/dependabot.yml` | Weekly grouped updates with a seven day cooldown for the package ecosystem and for `github-actions`, ignoring `umpty/*` |
-| `.github/workflows/ci.yml` | Calls `repo.yml` and the language workflow from `umpty/.github` on push to `main`, on pull requests and weekly |
-| `.github/workflows/release.yml` | Runs on a `v*` tag. See below |
-| `.github/managed` | The paths the template owns, one per line. `scripts/sync-project` overwrites exactly these in a project |
+| `.github/workflows/ci.yml` | See below |
+| `.github/workflows/release.yml` | See below |
+| `.github/managed` | The paths the template owns, one per line |
 | The manifest and lockfile of the language | Lockfile committed |
 | Sample code | A `greet` function, a thin entry point, a unit test and a test through the real entry point. Small enough to delete, complete enough to show the layout |
 
 Configuration files carry no comments.
 
+## Managed files
+
+A project does not edit the paths in `.github/managed`. `scripts/sync-project` overwrites them with the current template.
+
+- Settings that define the standard live in a managed file wherever the tool accepts one: lint, type check and test configuration, the toolchain pin, the workflows, the `Makefile`.
+- The manifest, the lockfile, the sample code, `README.md` and `CONTRIBUTING.md` belong to the project and are never managed.
+- A project that must change a managed path lists it in `.github/unmanaged`, one path per line, and gives the reason in `CONTRIBUTING.md`. The sync skips it.
+- Project specific make targets and variables go in `project.mk`, which the `Makefile` includes last.
+- `.github/template` in a project names the stack it came from. `scripts/new-project` writes it.
+
 ## Make targets
 
 | Target | Does |
 |---|---|
-| `make setup` | Installs everything `make check` needs beyond the toolchain. Safe to run twice |
-| `make fmt` | Formats in place |
+| `make setup` | Installs everything `make check` needs beyond the toolchain. Safe to run twice, fast when nothing is missing |
+| `make fmt` | Formats in place and applies safe fixes |
 | `make lint` | Format check, linter with warnings as errors, type check or compile, unused dependency check where a tool exists |
-| `make test` | Tests with a line coverage floor of 90 percent |
+| `make test` | Tests with a line coverage floor of `COVERAGE`, 90 by default |
 | `make audit` | Fails on a known vulnerability in a dependency |
-| `make lock` | Regenerates the lockfile |
+| `make lock` | Brings the lockfile in line with the manifest. Never upgrades a dependency that is already locked |
+| `make build` | Builds what a release ships, into the place the release workflow reads |
 | `make check` | `lint`, `test`, `audit` |
 
-The strictest settings a language offers are on by default. A project relaxes one only with a reason in `CONTRIBUTING.md`.
+The strictest settings a language offers are on by default. New releases of dependencies are not picked up until they are seven days old, through the setting of the package manager where it has one.
 
 ## Names
 
@@ -49,26 +60,41 @@ The template name appears in these forms only, so a rename is mechanical. For `t
 
 The description appears only as `Starting point for umpty <Language> projects`.
 
+No formatting or lint result may depend on the length of the name.
+
 ## Language workflow
 
 `umpty/.github/.github/workflows/<stack>.yml` is a reusable workflow with the inputs `os`, `directory` and `packages`. It checks out the code, sets up the toolchain, then runs `make setup`, `make lint`, `make test` and `make audit`. All logic lives in the Makefile, so the same commands run on a laptop.
 
-Third party actions are pinned to a commit with the version as a trailing comment.
+Third party actions are pinned to a commit with the version as a trailing comment. A job that calls a shared workflow never gets more than `contents: read`.
 
-## Release workflow
+## ci.yml
 
-On a `v*` tag `release.yml`:
+Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 
-1. Runs the language workflow.
-2. Fails if the tag does not match the version in the manifest.
-3. Builds the artifacts users install.
-4. Attaches a build attestation when the repository is public.
-5. Creates the GitHub release with generated notes and the artifacts.
-6. Publishes to the registry of the language through trusted publishing when the repository variable `PUBLISH` is `true`.
+- `repo` calls `repo.yml`: secret scan, workflow audit, spelling, text rules, layout.
+- `check` calls the language workflow.
+- `gate` needs both and fails unless both succeeded. It is the one status check a public repository requires, so its name never changes.
+
+## release.yml
+
+Runs on a `v*` tag.
+
+1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
+2. `build` has read access only. It fails unless the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` and uploads the result as an artifact.
+3. `release` runs no project code. It downloads the artifact, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all artifacts in one step. A tag with a hyphen becomes a prerelease.
+4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing.
 
 ## Adding a template
 
 1. Build it to this contract with `template-rust` as the reference.
 2. Add the language workflow to `umpty/.github`.
-3. Add `<stack>.md` to this handbook.
-4. Prove it: CI green, a trial release that produces the artifacts, and `scripts/rename-project` on a copy followed by a passing `make check`.
+3. Add `<stack>.md` to this handbook, the stack to [stack.md](stack.md), and the page to the index in `README.md`.
+4. Mark the repository as a template and apply the repository settings that `scripts/new-project` applies.
+5. Prove it: CI green, a trial release that produces the artifacts, and `scripts/rename-project` on two copies, one named `a` and one with a forty character name, each followed by `make fmt` that changes nothing and a passing `make check`.
+
+## Changing the standard
+
+1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
+2. A new requirement reaches existing projects through `scripts/sync-project`. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
+3. `umpty/.github` is the one place that can break every project at once. Only the owner writes to it, and every change to it is run against one template before it is merged.

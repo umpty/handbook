@@ -16,14 +16,19 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 
 | Allowed | Not allowed in an MIT project |
 |---|---|
-| MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, CC0-1.0, Unicode-3.0, MPL-2.0 | GPL, AGPL, LGPL, SSPL, any source available or non commercial license, anything without a license |
+| MIT, MIT-0, Apache-2.0 (also with the LLVM exception), BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, BlueOak-1.0.0, CC0-1.0, Unicode-3.0, PSF-2.0, MPL-2.0, and CDLA-Permissive-2.0 and CC-BY-4.0 for data | GPL, AGPL, LGPL, SSPL, any source available or non commercial license, anything without a license |
 
-Rust projects enforce the list through `deny.toml`. A project that needs a copyleft dependency is licensed to match from the start.
+- Rust projects enforce the list through `deny.toml`. In the other languages the license is checked by hand when a dependency is added, and again in the Dependencies review pass before a release.
+- A system library under LGPL may be linked dynamically. It is never linked statically and never bundled.
+- A tool used only to build or test, and not shipped to users, is judged on whether its license allows that use.
+- Fonts and other bundled assets count: check their license too.
+- A project that needs a copyleft dependency is licensed to match from the start.
 
 ## Versions
 
 - Lockfiles are committed and CI installs from them.
-- Dependabot opens grouped updates weekly, with a seven day cooldown on new releases. Updates are merged when CI is green, not left to pile up.
+- A release of a dependency is not used until it is seven days old. Dependabot waits that long, and so does the package manager where it has the setting.
+- Dependabot opens grouped updates weekly. Updates are merged when CI is green, not left to pile up.
 - A failing `make audit` is fixed before other work continues: update, replace or remove.
 - Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
 

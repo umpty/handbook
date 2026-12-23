@@ -20,40 +20,32 @@ This goes into `docs/brief.md`, which `scripts/new-project` creates. The brief i
 | `application` | Several features, persistent state or a user interface | plus `docs/architecture.md` |
 | `product` | Many components, months of work. An editor, a DAW, a platform | plus `docs/roadmap.md` and `docs/decisions/` |
 
-When in doubt pick the smaller size. A project moves up when it outgrows it, and adds the documents at that point.
+When in doubt pick the smaller size, except for anything that listens on a network: that is at least an application. A project moves up when it outgrows it, and adds the documents from `skeleton/` in this handbook at that point.
 
 ## 3. Pick the stack
 
-The blueprint narrows it down. In general:
+Follow [stack.md](stack.md). It asks where the program has to run, what it has to build on and what it demands, in that order, and the first answer that decides it wins. The blueprint narrows it further.
 
-| Stack | When |
-|---|---|
-| `rust` | Anything shipped as a binary, native applications, audio, graphics, parsers, system tools, anything where latency or memory matters |
-| `python` | Automation, data work, security tooling, glue between systems |
-| `ts` | Web interfaces, browser code, Node services |
-| `go` | Network services and tools, infrastructure |
-| `cpp` | Work that must live in an existing C++ world: plugin formats, engines, vendor libraries |
-| `swift` | Applications for Apple platforms |
-| `kotlin` | Android applications and JVM services |
-| `csharp` | .NET applications, Windows desktop, engine scripting |
-| `php` | Web applications on PHP hosting |
-
-One language per project unless there is a hard reason. The usual exception is a native core with a web interface: one repository, each part in its own directory with its own `Makefile`, and the language workflow called once per directory.
+Write the choice and the reason into the brief.
 
 ## 4. Create it
 
-From a clone of this handbook, in the directory where the project should live:
+Needs `git`, `perl`, `make`, `gh` logged in with the right to create repositories in the organization, and the toolchain named on the page of the stack.
+
+Clone the handbook once. Then, from the directory that will contain the project, not from inside the handbook:
 
 ```sh
-scripts/new-project <name> <stack> <tool|application|product> "<description>"
+<path to handbook>/scripts/new-project <name> <stack> <tool|application|product> "<description>"
 ```
 
-The result is a private repository with the checks, the release workflow, the settings and the empty documents in place, and a green first run.
+The description is the one sentence purpose, without a final period, quotes, backslashes or angle brackets. It becomes the repository description, the manifest description and the first line of the README.
+
+The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. The result is a private repository with the checks, the release workflow and the settings in place.
 
 ## 5. Before the first feature
 
 - Fill in `docs/brief.md`, and the other documents the size requires. See [architecture.md](architecture.md).
-- Rewrite the README for the project: purpose, install, usage. Remove everything that describes the template.
+- Replace the README text that describes the template with the purpose of the project. Install and Usage are written in the first slice, from commands that were run.
 - Replace `.github/logo.svg`. See [writing.md](writing.md#logo).
 - For anything with a screen, define the design tokens. See [design.md](design.md).
 
@@ -61,8 +53,10 @@ The result is a private repository with the checks, the release workflow, the se
 
 The first slice is the thinnest path that runs end to end: real input, real output, one test that proves it, CI green. Each blueprint names its first slice.
 
+The first slice is not a release: its artifact is built with `make build` and installed locally. The first tag is pushed when the bar in [quality.md](quality.md) is met. Where two blueprints apply, the first slice is that of the more specific one.
+
 Every slice after that adds one capability, complete with tests, and leaves `make check` green. A project is never more than one slice away from a working state. The sample code from the template is deleted in the slice that makes it unused. See [process.md](process.md).
 
-## 7. Release and go public
+## 7. Go public and release
 
-A release meets the bar in [quality.md](quality.md). A project goes public when it does what its README says. See [releases.md](releases.md).
+A release meets the bar in [quality.md](quality.md). A project goes public when it does what its README says, and its first public release follows. See [releases.md](releases.md).
