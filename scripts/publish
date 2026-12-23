@@ -50,4 +50,8 @@ gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
 
 "$(cd "$(dirname "$0")" && pwd)/protect" "$name"
 
+if gh api "repos/$repo/pages" --silent 2> /dev/null; then
+  gh workflow run ci --repo "$repo" --ref main
+fi
+
 echo "https://github.com/$repo"

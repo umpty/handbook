@@ -46,7 +46,7 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 
 The template publishes to `https://umpty.github.io/<name>/`:
 
-- Every merge to `main` with a green `gate` is deployed. There is no other way to deploy, and no branch with built files. A bad deploy is undone by reverting the pull request.
+- Every merge to `main` with a green `gate` is deployed, and `gh workflow run ci` deploys `main` again. There is no other way to deploy, and no branch with built files. A bad deploy is undone by reverting the pull request.
 - `check` keeps the site it tested as an artifact. `deploy` in `ci.yml` publishes exactly those files and runs nothing else. It is a job of the project and not a shared workflow, because it needs `pages: write` and `id-token: write`.
 - Pages tells browsers to keep every file for ten minutes. Whoever opens the address again within that time can get the previous version. A reload asks again.
 - A deploy removes the files of the previous one. A page that is still open fails when it loads a module later, so a site loads its modules at the start, or handles `vite:preloadError` by offering a reload.
@@ -55,13 +55,7 @@ The template publishes to `https://umpty.github.io/<name>/`:
 - An application with routes keeps them after the `#`, which works for every address. Routes in the path need a `404.html` that loads the application, and are then answered with status 404, which search engines and link previews do not accept.
 - A published site stays under 1 GB, about 100 GB of traffic a month, and ten minutes per deploy. Large downloads belong on the release.
 
-Pages is off in a private repository, and `deploy` is skipped there. A public one needs it switched on, with GitHub Actions as the source:
-
-```sh
-gh api -X POST repos/umpty/<name>/pages -f build_type=workflow
-```
-
-It answers 409 when Pages is on already. Then `PUT` with the same field sets the source. A repository that was private is deployed for the first time by the next merge to `main`.
+Pages is off in a private repository, and `deploy` is skipped there. `scripts/protect` switches it on in a public one, with GitHub Actions as the source and `main` as the only branch that may deploy. `scripts/publish` starts the first deployment.
 
 ## What Pages cannot do
 

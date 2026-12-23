@@ -25,7 +25,7 @@ How umpty software is built. Every repository follows it. Where a project has to
 | [updates.md](updates.md) | How does a user get the next version without trouble? |
 | [releases.md](releases.md) | How does a version ship, and what does working in public ask? |
 
-Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md).
+Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md), [web.md](web.md).
 
 For maintainers of the standard itself: [templates.md](templates.md).
 
