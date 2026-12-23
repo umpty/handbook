@@ -63,6 +63,7 @@ Off: IDE0058 (unused expression values) and CA1303 (literals as localized text).
 - Public methods validate their arguments first, with `ArgumentNullException.ThrowIfNull` and its relatives.
 - A failure that is expected, such as input that does not parse, is a `Try` method that returns `false`. It is not an exception.
 - The entry point catches what a user can cause, such as a file that cannot be written, prints the message to standard error and returns 1. Wrong usage returns 2. An exception nobody expected is not caught: it is a bug, and it ends the program with a stack trace.
+- `System.CommandLine` takes an unknown option as the value of an argument that still has room, and ends wrong usage with 1. The template refuses the first and returns 2. Keep both when the arguments change.
 - .NET ignores a closed pipe: writing to it succeeds and the output is lost. A program ends quietly without extra code, but one that produces a lot of output runs to its end.
 - Everything disposable is held in a `using` declaration.
 
