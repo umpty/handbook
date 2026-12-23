@@ -2,12 +2,14 @@
 
 ## Toolchain
 
-- The current stable Swift: from Xcode on macOS, from [swift.org](https://www.swift.org/install) elsewhere. The first line of `Package.swift` names the oldest toolchain that builds the package. The template sets it to 6.3, which the default Xcode of `macos-latest` still carries. Raising it is a minor version at least.
-- There is no exact pin. A hosted runner carries one Swift, and installing another costs a download of about a gigabyte on every run. CI uses the Swift of the runner image.
-- Swift Package Manager builds everything except application bundles. `Package.resolved` is committed, for libraries too, and every build uses it and fails when it is out of date. A package without dependencies has none.
-- CI runs on Linux, so the logic of a project builds there. A project that needs Apple frameworks passes `os: '["macos-latest"]'` to the workflow.
-- `swift format`, which ships with the toolchain, formats and lints. `.swift-format` lists every rule, because a rule that is left out is off.
-- `make check` needs `jq` and `curl`. `make setup` downloads `osv-scanner` into `.build/tools` at the version and checksum pinned in the `Makefile`.
+- The exact version is pinned in `.swift-version`. It moves in the template and reaches a project through the sync. The static Linux SDK in the `Makefile` is built for that one version, so its checksum moves with it.
+- `make toolchain` provides that version in CI. On Linux it uses the Swift of the runner image when that is the pinned one, and otherwise installs it with [swiftly](https://www.swift.org/swiftly/), which verifies the signature: a download of 1.1 GB, about 45 seconds per run. On macOS it selects the Xcode that carries the version and fails when the image has none. An installation there would cost a larger download at ten times the price per minute.
+- On a laptop the pin is followed by swiftly, and not by Xcode. Any newer Swift works for `make check`. `make build` on Linux needs the pinned one.
+- The first line of `Package.swift` names the oldest toolchain that builds the package. It is the minor version of the pin, because that is the one CI runs. Raising it is a minor version at least.
+- Swift Package Manager builds everything except application bundles. `Package.resolved` is committed, for libraries too. `make lint` fails when it lacks a dependency, no longer fits the requirements, or holds one that is gone. A package without dependencies has none.
+- CI runs on Linux, so the logic of a project builds there. A project that needs Apple frameworks passes `os: '["xcode-27"]'` to the workflow. `macos-latest` still carries Xcode 26 and with it an older Swift.
+- `swift format`, which ships with the toolchain, formats and lints every Swift file in the repository. `.swift-format` lists every rule, because a rule that is left out is off.
+- `make check` needs `jq` and `curl`. `make setup` downloads `osv-scanner` into `.build/tools`. Its version and checksum are pinned in the `Makefile`, where Dependabot does not look, so they are moved by hand, to a release that is at least seven days old.
 
 ## Lints
 
@@ -39,6 +41,7 @@ The library product carries the Pascal case name, the executable product the keb
 - An optional means absence, not failure. `try?` only where absence is the right meaning of the error.
 - `fatalError` and `precondition` are for bugs, with the proof in the message. Never on input from outside.
 - A command line tool throws from `run()`. The entry point of the template exits with 1 on failure and with 2 on wrong usage, where `swift-argument-parser` alone would exit with 64.
+- A program writes its results with `FileDescriptor.standardOutput.writeAll` from `swift-system`. `print` ignores a failed write, so a full disk would look like success. A closed pipe ends the program without a message: by the signal, or with 0 where the signal is ignored.
 
 ## Unsafe
 
@@ -59,21 +62,24 @@ The library product carries the Pascal case name, the executable product the keb
 
 ## Dependencies
 
-- `make audit` runs `osv-scanner` on `Package.resolved` and fails on a known vulnerability. Nothing checks licenses or sources: look at both when adding a dependency.
+- `make audit` runs `osv-scanner` on `Package.resolved` and fails on a known vulnerability.
+- SwiftPM knows no licenses. The license of a dependency, and of what it brings along, is checked by hand against [dependencies.md](dependencies.md#licenses) when it is added and again before a release.
+- `make lint` fails on a package that no target uses. It does not see a product that a target declares and never imports.
 - A dependency is declared by URL and `from:` a version. Never a branch or a revision.
-- SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand. `make lock` keeps every locked version.
+- SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand. `make lock` keeps every locked version. Look at the date when adding a dependency.
 - Macros and build plugins run on the build machine. Look at them when adding a dependency.
+- The template depends on two packages, both from Apple and without dependencies of their own: `swift-argument-parser`, because help, usage errors and completions are too much to write by hand, and `swift-system`, for output that reports its errors. Only the command line target uses them. A library deletes that target and both.
 
 ## Preferred packages
 
-The standard library and Foundation first. Beyond them: `swift-argument-parser` (arguments), `swift-log` (logging, `os.Logger` in an Apple only application), `swift-collections` and `swift-algorithms` (data structures), `swift-async-algorithms` (async sequences), `swift-nio` (network servers), `async-http-client` (HTTP on Linux, `URLSession` on Apple platforms), `swift-crypto` (cryptography), `swift-subprocess` (running processes), `GRDB.swift` (local storage), `swift-snapshot-testing` (snapshots), `package-benchmark` (benchmarks).
+The standard library and Foundation first. Beyond them: `swift-argument-parser` (arguments), `swift-system` (files and descriptors), `swift-log` (logging, `os.Logger` in an Apple only application), `swift-collections` and `swift-algorithms` (data structures), `swift-async-algorithms` (async sequences), `swift-nio` (network servers), `async-http-client` (HTTP on Linux, `URLSession` on Apple platforms), `swift-crypto` (cryptography), `swift-subprocess` (running processes), `GRDB.swift` (local storage), `swift-snapshot-testing` (snapshots), `package-benchmark` (benchmarks).
 
 ## Tests
 
 - Swift Testing, with `try #require` to unwrap. XCTest only for what it lacks: performance measurement and interface tests.
 - `make test` fails when no test target depends on a library or executable target, because its files would be missing from the coverage.
-- Coverage counts the lines under `Sources/`, also those reached through the executable that a test runs.
-- A test finds the built executable next to its own bundle, as the sample does.
+- Coverage counts every line of those targets, also in a file that no test touches, and also what is reached through the executable that a test runs.
+- A test finds the built executable next to its own bundle, as the sample does. It sends output to files, because a program blocks when it fills a pipe that nobody reads.
 
 ## Performance
 
@@ -85,19 +91,29 @@ The standard library and Foundation first. Beyond them: `swift-argument-parser` 
 
 ## Release
 
-One archive per platform on the GitHub release, for macOS on arm64 and Linux on x86_64, holding every executable product. `make build` is the release build. On Linux it links the Swift runtime statically, so the executable runs without a toolchain. A package without an executable product gets the release and its notes only.
+One archive per platform on the GitHub release, for macOS (one binary for ARM64 and x86-64) and Linux (x86-64 and ARM64), named as in [templates.md](templates.md#releaseyml). Each holds every executable product and its resource bundles. `make build` puts them in `dist/bin`. A package without an executable product ships the bill of materials only. The checks run on Linux and macOS before the build.
+
+- **Linux.** Built with the static Linux SDK, on musl, so the binary runs on any distribution. Linked against the C library of the runner instead, it would refuse to start on every older system. A project that needs a system library cannot use this SDK: it sets `TARGET := --static-swift-stdlib` in `project.mk` and builds on the oldest distribution it supports.
+- **Size.** About 19 MB on Linux, most of it the Swift runtime, and 4 MB on macOS, where the runtime is part of the system. Debug information is stripped, symbols stay. `import Foundation` in code that ships adds more than 40 MB on Linux. Use `FoundationEssentials` where it is available, or do without, as the template does. Tests may use all of it.
+- **macOS on Intel.** Built as long as the deployment target in `Package.swift` is below macOS 27, which runs on Apple silicon only.
+- **Windows.** Not shipped. Static linking is not finished there, so a program needs the Swift runtime next to it. Choose another stack when Windows matters.
 
 SwiftPM has no registry to publish to, so there is no `PUBLISH` step: the tag is the release, and a consumer depends on the repository URL and the version.
 
-`Package.swift` carries no version. The version is the string an executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`, and the release fails unless every built executable prints the tag. The release runs the checks on Linux and on macOS, because it ships for both.
+`Package.swift` carries no version. The version is the string an executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`, together with the test that checks it. The release fails unless every built executable prints the tag. A package without an executable changes no file.
+
+`make sbom` uses the generator of SwiftPM and removes what only the tests use.
 
 ## Applications
 
 The template is a package. An application for macOS or iOS adds:
 
-- **Xcode project.** `<Name>.xcodeproj` with the application target: the `@main` type, assets, `Info.plist` and entitlements, nothing else. The package of the template becomes its local dependency. The shared scheme is committed. Build settings live in `.xcconfig` files with the same strictness: Swift 6 language mode, `SWIFT_TREAT_WARNINGS_AS_ERRORS`, the upcoming features.
-- **Version.** `MARKETING_VERSION` is the version the tag is checked against.
+- **Xcode project.** `<Name>.xcodeproj` with the application target: the `@main` type, assets, `Info.plist`, entitlements and the privacy manifest, nothing else. The package of the template becomes its local dependency. The shared scheme is committed. Build settings live in `.xcconfig` files with the same strictness: Swift 6 language mode, `SWIFT_TREAT_WARNINGS_AS_ERRORS`, `SWIFT_STRICT_MEMORY_SAFETY`, the upcoming features.
+- **Version.** `MARKETING_VERSION` is the version the tag is checked against. `CURRENT_PROJECT_VERSION` goes up with every upload to the store.
 - **Checks.** `make lint` and `make test` keep running on the package. `project.mk` adds `xcodebuild test` for what needs the application. The coverage floor follows [testing.md](testing.md#coverage).
-- **macOS runners.** `ci.yml` passes `os: '["macos-latest"]'`, the release builds on macOS only, and both workflows are listed in `.github/unmanaged`. A macOS minute costs ten times a Linux minute on a private repository, so whatever does not import an Apple framework stays in a package that is checked on Linux.
-- **Signing.** A Developer ID certificate for distribution outside the App Store, an App Store Connect key for the store. Both are secrets of a `release` environment, imported into a temporary keychain that the job deletes. Hardened runtime and App Sandbox are on, entitlements are the minimum.
-- **Notarization.** Everything distributed outside the App Store is notarized with `xcrun notarytool submit --wait` and stapled with `xcrun stapler staple`. The release artifact is the stapled disk image or archive. The same holds for a command line tool once it is distributed to others.
+- **macOS runners.** `ci.yml` passes `os: '["xcode-27"]'`, the release builds on macOS only, and both workflows are listed in `.github/unmanaged`. A macOS minute costs ten times a Linux minute on a private repository, so whatever does not import an Apple framework stays in a package that is checked on Linux.
+- **Signing.** A Developer ID certificate for distribution outside the App Store, an Apple Distribution certificate for the store. The certificate and an App Store Connect API key are secrets only the `release` environment can read, imported into a temporary keychain that the job deletes. Entitlements are the minimum. Hardened runtime is on, because notarization requires it. App Sandbox is on: the Mac App Store requires it, and outside the store leaving it off needs a reason in `docs/decisions/`.
+- **Notarization.** Everything distributed outside the App Store is signed with a secure timestamp and notarized with `xcrun notarytool submit --wait`. Read the log also when it succeeds. `xcrun stapler staple` works on an application, a disk image and an installer package. It does not work on a zip archive or a bare executable: staple the application before it is packed, and ship a command line tool notarized but not stapled, or in an installer package.
+- **Command line tools.** The binaries of the template carry only the ad hoc signature of the linker. They run when they arrive through `curl` or a package manager. macOS blocks the same file downloaded with a browser until it is signed and notarized.
+- **Privacy manifest.** `PrivacyInfo.xcprivacy` in the application target declares the data that is collected and a reason for every required reason API that is used, `UserDefaults` and file timestamps among them. App Store Connect refuses an iOS, iPadOS, tvOS, visionOS or watchOS application that uses one without declaring it. A package that uses such an API carries its own manifest as a resource: the one of the application does not cover it.
+- **Store.** An upload has to be built with the SDK Apple names in its [upcoming requirements](https://developer.apple.com/news/upcoming-requirements/), at present that of iOS 26. The page changes every spring: read it before planning a release. The privacy answers, the age rating and the trader status for the European Union are filled in at App Store Connect before the first review.
