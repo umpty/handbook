@@ -37,6 +37,7 @@ OLD_PASCAL=$(pascal "$old") NEW_PASCAL=$(pascal "$name")
 OLD_CAMEL=$(camel "$old") NEW_CAMEL=$(camel "$name")
 export OLD_PASCAL NEW_PASCAL OLD_CAMEL NEW_CAMEL
 
+# shellcheck disable=SC2016 # perl expands these, not the shell
 substitute='
   s/Starting point for umpty [^"<]*? projects/$ENV{NEW_DESCRIPTION}/g;
   s/\Q$ENV{OLD_KEBAB}\E/$ENV{NEW_KEBAB}/g;
