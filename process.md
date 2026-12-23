@@ -1,5 +1,27 @@
 # Process
 
+## Picking up a project
+
+The repository is the only memory a project has. Whoever continues it, on any day, starts here:
+
+1. Read `README.md`, `CONTRIBUTING.md` and `docs/brief.md`.
+2. Read `docs/architecture.md`, `docs/roadmap.md` and the latest files in `docs/decisions/` where they exist.
+3. Read the open issues and the last twenty commits.
+4. Run `make setup` and `make check`. If it fails on a clean clone, fixing that is the first task.
+5. Run the program and use it.
+
+Only then change something.
+
+## Putting it down
+
+Work stops at a point where someone else can continue without asking anything:
+
+- `main` is green and everything finished is pushed.
+- The roadmap says what is done and what is next.
+- Every known bug and every gap has an issue.
+- Decisions made along the way are in `docs/decisions/` or in the commit that made them.
+- Nothing needed to continue exists only in someone's head, a chat or a local file.
+
 ## A change
 
 1. **Understand.** Read the code around the change and the documents it touches. Existing conventions in the project win over personal habit.
@@ -21,6 +43,8 @@ A change is done when all of these hold:
 - Documentation that describes the changed behaviour is updated in the same change.
 - Nothing is left behind: no debug output, no commented out code, no unused code, no unfinished stubs.
 - Anything knowingly left out is stated in the commit or pull request, not hidden.
+
+A release has a higher bar than a change. See [quality.md](quality.md).
 
 ## Never
 

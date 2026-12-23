@@ -9,16 +9,22 @@ How umpty software is built. Every repository follows it. Where a project has to
 | Document | Answers |
 |---|---|
 | [start.md](start.md) | How does a project begin? |
-| [process.md](process.md) | How does a change get made, and when is it done? |
+| [process.md](process.md) | How is a project picked up, how does a change get made, and when is it done? |
+| [blueprints](blueprints/README.md) | What is the known good shape for this kind of software? |
 | [architecture.md](architecture.md) | How is a codebase structured, from a small tool to a large product? |
 | [code.md](code.md) | What does good code look like here? |
-| [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md) | What applies per language? |
 | [testing.md](testing.md) | What gets tested, and how? |
 | [security.md](security.md) | What makes it safe to run? |
 | [dependencies.md](dependencies.md) | When may something be added, and under which license? |
 | [interface.md](interface.md) | How do command lines and screens behave? |
+| [design.md](design.md) | How do screens look? |
 | [writing.md](writing.md) | How are READMEs, docs and commits written? |
+| [quality.md](quality.md) | What is the bar for a release? |
 | [releases.md](releases.md) | How does a version ship, and how does a project go public? |
+
+Per language: [rust.md](rust.md), [python.md](python.md), [typescript.md](typescript.md), [go.md](go.md), [cpp.md](cpp.md), [swift.md](swift.md), [kotlin.md](kotlin.md), [csharp.md](csharp.md), [php.md](php.md).
+
+For maintainers of the standard itself: [templates.md](templates.md).
 
 ## Principles
 

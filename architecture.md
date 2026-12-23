@@ -1,5 +1,7 @@
 # Architecture
 
+The shape for a specific kind of software is in the [blueprints](blueprints/README.md). These rules hold for all of them.
+
 ## Rules for every size
 
 - **Core and edges.** Logic that decides things is separate from code that talks to the outside: files, network, clock, screen, audio device. The core takes values and returns values. The edges are thin.
@@ -14,7 +16,7 @@
 
 ## Tool
 
-A README is enough. The layout is the template layout. Split into modules when a file passes a few hundred lines or holds two unrelated ideas.
+`docs/brief.md` and a README are enough. The layout is the template layout. Split into modules when a file passes a few hundred lines or holds two unrelated ideas.
 
 ## Application
 
