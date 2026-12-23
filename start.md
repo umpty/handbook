@@ -30,7 +30,7 @@ One language per project unless there is a hard reason. A native application wit
 ## 3. Create it
 
 ```sh
-scripts/new-project <name> <rust|python|ts> "<description>"
+scripts/new-project <name> <stack> <tool|application|product> "<description>"
 ```
 
 The result is a private repository with the checks, the release workflow and the settings in place, and a green first run.

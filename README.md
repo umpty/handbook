@@ -34,7 +34,8 @@ How umpty software is built. Every repository follows it. Where a project has to
 
 | Script | Does |
 |---|---|
-| `scripts/new-project <name> <rust\|python\|ts> "<description>"` | Creates a private repository from the template, renames it, applies the settings, verifies `make check` and pushes |
+| `scripts/new-project <name> <stack> <tool\|application\|product> "<description>"` | Creates a private repository from `template-<stack>`, renames it, adds the documents the size requires, applies the settings, verifies `make check` and pushes |
+| `scripts/sync-project <directory>` | Brings the files a template owns in a project up to date with the current template, as uncommitted changes to review |
 | `scripts/publish <name>` | Makes a repository public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide Actions policy. Needs a token with `admin:org` |
 

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 1 ]; then
+  echo "usage: sync-project <directory>" >&2
+  exit 2
+fi
+
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$1"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "sync-project: the working tree is not clean" >&2
+  exit 1
+fi
+
+repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+name=${repo#*/}
+description=$(gh repo view --json description --jq .description)
+template=$(gh api "repos/$repo" --jq '.template_repository.full_name // empty')
+if [ -z "$template" ]; then
+  echo "sync-project: $repo was not created from a template" >&2
+  exit 1
+fi
+
+fresh=$(mktemp -d)
+trap 'rm -rf "$fresh"' EXIT
+gh repo clone "$template" "$fresh/template" -- --quiet --depth 1
+"$here/rename-project" --no-lock "$fresh/template" "$name" "$description"
+
+while IFS= read -r path; do
+  mkdir -p "$(dirname "$path")"
+  cp "$fresh/template/$path" "$path"
+done < "$fresh/template/.github/managed"
+
+git status --short

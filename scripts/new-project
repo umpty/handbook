@@ -1,29 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -ne 3 ]; then
-  echo "usage: new-project <name> <rust|python|ts> \"<description>\"" >&2
+if [ $# -ne 4 ]; then
+  echo "usage: new-project <name> <stack> <tool|application|product> \"<description>\"" >&2
   exit 2
 fi
 
 name=$1
 stack=$2
-description=$3
+size=$3
+description=$4
 here=$(cd "$(dirname "$0")" && pwd)
+skeleton="$here/../skeleton"
 
 if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]]; then
   echo "new-project: name must be lowercase kebab case" >&2
   exit 2
 fi
-case "$stack" in
-  rust | python | ts) ;;
+case "$size" in
+  tool | application | product) ;;
   *)
-    echo "new-project: stack must be rust, python or ts" >&2
+    echo "new-project: size must be tool, application or product" >&2
     exit 2
     ;;
 esac
 if [[ $description == *[\"\\]* ]]; then
   echo "new-project: description must not contain quotes or backslashes" >&2
+  exit 2
+fi
+if ! gh api "repos/umpty/template-$stack" --silent 2> /dev/null; then
+  echo "new-project: there is no template for $stack" >&2
   exit 2
 fi
 if [ -e "$name" ]; then
@@ -35,7 +41,7 @@ repo="umpty/$name"
 gh repo create "$repo" --private --template "umpty/template-$stack" --description "$description"
 
 for _ in $(seq 30); do
-  if gh api "repos/$repo/commits/main" --silent 2>/dev/null; then
+  if gh api "repos/$repo/commits/main" --silent 2> /dev/null; then
     break
   fi
   sleep 2
@@ -45,6 +51,18 @@ gh repo clone "$repo" "$name"
 "$here/rename-project" "$name" "$name" "$description"
 
 cd "$name"
+mkdir -p docs
+cp "$skeleton/brief.md" docs/brief.md
+if [ "$size" != tool ]; then
+  cp "$skeleton/architecture.md" docs/architecture.md
+fi
+if [ "$size" = product ]; then
+  cp "$skeleton/roadmap.md" docs/roadmap.md
+  mkdir -p docs/decisions
+  cp "$skeleton/decision.md" docs/decisions/0001-record-decisions.md
+fi
+
+make setup
 make check
 git add -A
 git commit -q -m "Rename to $name"

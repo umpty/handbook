@@ -1,51 +1,61 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+lock=true
+if [ "${1:-}" = --no-lock ]; then
+  lock=false
+  shift
+fi
+
 if [ $# -ne 3 ]; then
-  echo "usage: rename-project <directory> <name> <description>" >&2
+  echo "usage: rename-project [--no-lock] <directory> <name> <description>" >&2
   exit 2
 fi
 
 cd "$1"
 name=$2
-description=$3
+export NEW_DESCRIPTION=$3
 
-if [ -f Cargo.toml ]; then
-  stack=rust
-  label=Rust
-elif [ -f pyproject.toml ]; then
-  stack=python
-  label=Python
-elif [ -f package.json ]; then
-  stack=ts
-  label=TypeScript
-else
-  echo "rename-project: no known manifest in $1" >&2
+old=$(sed -n 's/^# \(template-[a-z0-9]*\)$/\1/p' README.md | head -n 1)
+if [ -z "$old" ]; then
+  echo "rename-project: $1 is not a fresh copy of a template" >&2
   exit 1
 fi
 
-old="template-$stack"
-export OLD="$old" NEW="$name"
-export OLD_SNAKE="${old//-/_}" NEW_SNAKE="${name//-/_}"
-export OLD_DESCRIPTION="Starting point for umpty $label projects" NEW_DESCRIPTION="$description"
+pascal() {
+  perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$1"
+}
 
-git ls-files -z | while IFS= read -r -d '' file; do
-  case "$file" in
-    *.svg | *.png) continue ;;
-  esac
-  perl -pi -e 's/\Q$ENV{OLD_DESCRIPTION}\E/$ENV{NEW_DESCRIPTION}/g; s/\Q$ENV{OLD}\E/$ENV{NEW}/g; s/\Q$ENV{OLD_SNAKE}\E/$ENV{NEW_SNAKE}/g' "$file"
+camel() {
+  perl -e 'my @parts = split /-/, $ARGV[0]; print shift(@parts), map { ucfirst } @parts' "$1"
+}
+
+export OLD_KEBAB=$old NEW_KEBAB=$name
+export OLD_SNAKE=${old//-/_} NEW_SNAKE=${name//-/_}
+export OLD_FLAT=${old//-/} NEW_FLAT=${name//-/}
+OLD_PASCAL=$(pascal "$old") NEW_PASCAL=$(pascal "$name")
+OLD_CAMEL=$(camel "$old") NEW_CAMEL=$(camel "$name")
+export OLD_PASCAL NEW_PASCAL OLD_CAMEL NEW_CAMEL
+
+substitute='
+  s/Starting point for umpty [^"<]*? projects/$ENV{NEW_DESCRIPTION}/g;
+  s/\Q$ENV{OLD_KEBAB}\E/$ENV{NEW_KEBAB}/g;
+  s/\Q$ENV{OLD_SNAKE}\E/$ENV{NEW_SNAKE}/g;
+  s/\Q$ENV{OLD_PASCAL}\E/$ENV{NEW_PASCAL}/g;
+  s/\Q$ENV{OLD_CAMEL}\E/$ENV{NEW_CAMEL}/g;
+  s/\Q$ENV{OLD_FLAT}\E/$ENV{NEW_FLAT}/g;
+'
+
+git grep -Ilz '' | xargs -0 perl -pi -e "$substitute"
+
+git ls-files -z | while IFS= read -r -d '' path; do
+  target=$(printf '%s' "$path" | perl -pe "$substitute")
+  if [ "$target" != "$path" ]; then
+    mkdir -p "$(dirname "$target")"
+    git mv "$path" "$target"
+  fi
 done
 
-case "$stack" in
-  rust)
-    cargo generate-lockfile
-    ;;
-  python)
-    git mv "$OLD_SNAKE" "$NEW_SNAKE"
-    uv lock
-    ;;
-  ts)
-    npm install --package-lock-only --ignore-scripts
-    npm ci
-    ;;
-esac
+if [ "$lock" = true ]; then
+  make lock
+fi
