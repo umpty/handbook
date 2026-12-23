@@ -61,7 +61,7 @@ The standard library and Foundation first. Beyond them: `swift-argument-parser` 
 
 ## Performance
 
-- Measure release builds only: `swift build --configuration release`. Keep the benchmark in the repository.
+- Measure release builds only: `make build`. Keep the benchmark in the repository.
 - Structs and enums by default. A class only for identity or shared ownership, and then `final`.
 - Generics and `some` in hot paths. `any` boxes the value and dispatches at run time.
 - Do not copy to satisfy the compiler in a hot path. Fix the ownership with `borrowing`, `consuming` or `inout`.
@@ -69,11 +69,11 @@ The standard library and Foundation first. Beyond them: `swift-argument-parser` 
 
 ## Release
 
-Archives with the executable for macOS on arm64 and Linux on x86_64 on the GitHub release. The Linux executable links the Swift runtime statically, so it runs without a toolchain. A package without an executable product named after the repository gets the release and its notes only.
+One archive per platform on the GitHub release, for macOS on arm64 and Linux on x86_64, holding every executable product. `make build` is the release build. On Linux it links the Swift runtime statically, so the executable runs without a toolchain. A package without an executable product gets the release and its notes only.
 
 SwiftPM has no registry to publish to, so there is no `PUBLISH` step: the tag is the release, and a consumer depends on the repository URL and the version.
 
-`Package.swift` carries no version. The version is the string the executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`, and the release fails unless it equals the tag.
+`Package.swift` carries no version. The version is the string an executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`, and the release fails unless every built executable prints the tag. The release runs the checks on Linux and on macOS, because it ships for both.
 
 ## Applications
 
