@@ -2,12 +2,12 @@
 
 ## Toolchain
 
-- The current stable Swift: from Xcode on macOS, from [swift.org](https://www.swift.org/install) elsewhere. The first line of `Package.swift` names the oldest toolchain that builds the package. The template sets it to 6.3, which the default Xcode of `macos-latest` still carries.
+- The current stable Swift: from Xcode on macOS, from [swift.org](https://www.swift.org/install) elsewhere. The first line of `Package.swift` names the oldest toolchain that builds the package. The template sets it to 6.3, which the default Xcode of `macos-latest` still carries. Raising it is a minor version at least.
+- There is no exact pin. A hosted runner carries one Swift, and installing another costs a download of about a gigabyte on every run. CI uses the Swift of the runner image.
 - Swift Package Manager builds everything except application bundles. `Package.resolved` is committed, for libraries too, and every build uses it and fails when it is out of date. A package without dependencies has none.
-- CI runs on Linux with the Swift of the runner image, so the logic of a project builds there. A project that needs Apple frameworks passes `os: '["macos-latest"]'` to the workflow.
+- CI runs on Linux, so the logic of a project builds there. A project that needs Apple frameworks passes `os: '["macos-latest"]'` to the workflow.
 - `swift format`, which ships with the toolchain, formats and lints. `.swift-format` lists every rule, because a rule that is left out is off.
-- `make check` needs `jq` and `curl`. `make setup` downloads `osv-scanner` into `.build/tools` at the version and checksum pinned in the `Makefile`. It checks `Package.resolved` against the OSV database.
-- Tests use Swift Testing. Coverage counts lines under `Sources/`, also those reached through the executable that a test runs.
+- `make check` needs `jq` and `curl`. `make setup` downloads `osv-scanner` into `.build/tools` at the version and checksum pinned in the `Makefile`.
 
 ## Lints
 
@@ -18,7 +18,9 @@ The template sets these in `Package.swift` for every target:
 - `strictMemorySafety()`
 - Every upcoming feature of the next language mode: `ExistentialAny`, `ImmutableWeakCaptures`, `InferIsolatedConformances`, `InternalImportsByDefault`, `MemberImportVisibility`, `NonisolatedNonsendingByDefault`
 
-`.swift-format` adds to the default rules: no force unwrap, no `try!`, no implicitly unwrapped optionals, a documentation comment on every public declaration, early exits, no leading underscores. Tests unwrap with `try #require`.
+`.swift-format` adds to the default rules: no force unwrap, no `try!`, no implicitly unwrapped optionals, a documentation comment on every public declaration, early exits, no leading underscores.
+
+These settings can only live in `Package.swift`, which belongs to the project. A project that removes one says why in `CONTRIBUTING.md`.
 
 ## Layout
 
@@ -29,7 +31,7 @@ The template sets these in `Package.swift` for every target:
 | Application | An Xcode project with a thin application target that depends on a local package. The package holds the logic and the views, split into library targets by feature |
 | Product | One package with a library target per component, and one executable or application on top. Shared code never lives in the application target |
 
-The library product carries the Pascal case name, the executable product the kebab case name. The sample imports its own module with `import func` and `@testable import`, which sort apart from plain imports, so a rename never changes the import order.
+The library product carries the Pascal case name, the executable product the kebab case name. The sample imports its own module with `import func` and `@testable import`, which sort apart from plain imports, and `Package.swift` puts every name on its own line. So neither the order nor the length of a name changes what the formatter wants.
 
 ## Errors
 
@@ -55,9 +57,23 @@ The library product carries the Pascal case name, the executable product the keb
 - Interface targets set `defaultIsolation(MainActor.self)`. Library targets stay nonisolated. Long work leaves the main actor through a `@concurrent` function.
 - No blocking calls inside async code. Long loops check for cancellation.
 
+## Dependencies
+
+- `make audit` runs `osv-scanner` on `Package.resolved` and fails on a known vulnerability. Nothing checks licenses or sources: look at both when adding a dependency.
+- A dependency is declared by URL and `from:` a version. Never a branch or a revision.
+- SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand. `make lock` keeps every locked version.
+- Macros and build plugins run on the build machine. Look at them when adding a dependency.
+
 ## Preferred packages
 
 The standard library and Foundation first. Beyond them: `swift-argument-parser` (arguments), `swift-log` (logging, `os.Logger` in an Apple only application), `swift-collections` and `swift-algorithms` (data structures), `swift-async-algorithms` (async sequences), `swift-nio` (network servers), `async-http-client` (HTTP on Linux, `URLSession` on Apple platforms), `swift-crypto` (cryptography), `swift-subprocess` (running processes), `GRDB.swift` (local storage), `swift-snapshot-testing` (snapshots), `package-benchmark` (benchmarks).
+
+## Tests
+
+- Swift Testing, with `try #require` to unwrap. XCTest only for what it lacks: performance measurement and interface tests.
+- `make test` fails when no test target depends on a library or executable target, because its files would be missing from the coverage.
+- Coverage counts the lines under `Sources/`, also those reached through the executable that a test runs.
+- A test finds the built executable next to its own bundle, as the sample does.
 
 ## Performance
 
