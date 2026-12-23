@@ -10,7 +10,7 @@ How a user gets from one version to the next. The promise is the same for every 
 | Command line tool or service, one binary | The [install](https://github.com/umpty/install) script, or `brew install umpty/tap/<name>` | The same command again, or `brew upgrade` |
 | Library | The registry of the language | The package manager of the user |
 | Application that runs from its source on a server | `git clone --branch release` | `git pull` |
-| Container | The image with the version as tag | A new tag |
+| Container | `docker compose up --detach` with the `compose.yaml` of the README | `docker compose pull && docker compose up --detach` |
 | Desktop application | The installer on the release | The application itself, after the user agreed once. See [blueprints/desktop-app.md](blueprints/desktop-app.md#distribution) |
 | Mobile application | The store | The store |
 

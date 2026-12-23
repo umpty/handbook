@@ -53,7 +53,22 @@ Unit tests on the core. Integration tests against the same storage engine as pro
 
 ## Distribution
 
-A minimal container image that runs as a non root user with a read only file system, and a single binary where the language allows it. Secrets come from mounted files or the environment at runtime, never from the image.
+A single binary where the language allows it, and a container image. A `Dockerfile` in the root is enough: the release builds and publishes the image. For a language that ships a binary it copies the one that was released and runs nothing:
+
+```dockerfile
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:<digest>
+ARG TARGETPLATFORM
+COPY image/$TARGETPLATFORM/<name> /usr/local/bin/
+USER nonroot
+ENTRYPOINT ["/usr/local/bin/<name>"]
+```
+
+- Every base image is pinned to a digest and the last user is not root. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves.
+- A program linked against the C library needs `base-debian13` or `cc-debian13` instead of `static-debian13`.
+- The image runs with a read only file system and without capabilities. Everything it writes goes to one volume.
+- Secrets come from mounted files or the environment at runtime, never from the image.
+- The README has a `compose.yaml` that works as it is: the image with its minor version as tag, the volume, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges` and a health check. Updating is `docker compose pull && docker compose up --detach`.
+- After the first release the owner sets the package to public once, in its settings on GitHub. There is no other way to do that.
 
 ## Finished when
 
