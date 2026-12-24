@@ -17,7 +17,7 @@ How a user gets from one version to the next. The promise is the same for every 
 
 The README names the install and the update command next to each other. The update command is always shown, also when it is the same.
 
-Behind this, without work per project: every release has a `checksums.txt`, every program that is one binary has archives named the same way, the `release` branch always points at the latest stable release, and the formula follows a release within a day. A project ships the names in [templates.md](templates.md#releaseyml) and gets the rest.
+Behind this, without work per project: every release has a `checksums.txt`, every program that is one binary has archives named the same way, the `release` branch always points at the latest stable release, and the formula follows a release within a day, or a night later when its check on macOS got no free runner. A project ships the names in [templates.md](templates.md#releaseyml) and gets the rest.
 
 A program does not update itself in the background and does not check for updates unless asked. `--version` prints the version, so a user can compare.
 
