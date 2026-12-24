@@ -52,7 +52,7 @@ A project is public from its first commit. That makes every worker, on every sys
 
 - `main`: no deletion, no force push, linear history, changes only through a pull request with the `gate` check green, squash merged.
 - `release` and the `v*` tags: they never move back. A released version cannot be changed, and its name cannot be used again.
-- Secret scanning that blocks a push with a secret in it, code scanning for the languages it can read: not PHP, which it does not know, and not Kotlin or Swift for now, because its build fails on a newer Kotlin and a newer Swift than it supports. `scripts/protect` says so when the language of a project is not read, alerts and fixes for vulnerable dependencies, private vulnerability reporting.
+- Secret scanning that blocks a push with a secret in it, code scanning for the languages it can read, alerts and fixes for vulnerable dependencies, private vulnerability reporting. Code scanning does not read PHP, which it does not know, and for now not Kotlin or Swift, because its build fails on a newer Kotlin and a newer Swift than it supports. `scripts/protect` says so when the language of a project is not read.
 - The `release` environment, which only a `v*` tag can use.
 
 Working in public asks two things. Nothing private is ever committed, not even for a moment: assume everything pushed is copied within seconds. And until the first release the README says under its first sentence: `Not released yet.`
