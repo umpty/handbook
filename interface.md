@@ -2,7 +2,7 @@
 
 ## Command line
 
-- `--help`, `-h` and `--version` always work and exit 0. Help shows a usage line, the options and one example. A wrong invocation prints the usage line and what was wrong to stderr, with the closest valid spelling where the parser knows it.
+- `--help`, `-h` and `--version` work in every valid call and exit 0. Help shows a usage line, the options and one example. A wrong invocation prints the usage line and what was wrong to stderr, with the closest valid spelling where the parser knows it.
 - Exit code 0 on success, 1 on failure, 2 on wrong usage. A command that exists to fail a script when something is wrong (a check, a scan, a diff) exits 0 for clean, 1 for findings and 3 when it could not finish. A command that lists things exits 0, also when the list is long or empty. Killed by a signal: 128 plus the signal number, 130 for Ctrl-C. Every code is listed in the help.
 - Results go to stdout. Diagnostics, progress and errors go to stderr. Output on stdout stays parseable.
 - Offer `--json` wherever another program might read the output. `--json` is a contract: documented, one document or one object per line, fields added but never renamed or removed within a major version. Text for people is not a contract.
