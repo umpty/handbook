@@ -40,7 +40,7 @@ Clone the handbook once. Then, from the directory that will contain the project,
 
 The description is the one sentence purpose, without a final period, quotes, backslashes, ampersands or angle brackets. It becomes the repository description, the manifest description and the first line of the README.
 
-The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. The result is a public repository with the checks, the workers and the protections in place. See [releases.md](releases.md#in-public-from-the-start) for what that asks, and for the reasons to add `--private`.
+The script copies the template, renames it, adds the empty documents and runs `make check`. Nothing is created on GitHub until that passes. When the script stops before that, it names the cause and leaves the directory behind: delete it before the next run. The result is a public repository with the checks, the workers and the protections in place. See [releases.md](releases.md#in-public-from-the-start) for what that asks, and for the reasons to add `--private`.
 
 ## 5. Before the first feature
 

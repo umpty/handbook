@@ -38,7 +38,7 @@ A project does not edit the paths in `.github/managed`. `scripts/sync-project` o
 
 ## Two stacks in one repository
 
-The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template with its own `Makefile` and without `.github/`, except the files in there that it uses: those for licenses, and in `web` the logo. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
+The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template with its own `Makefile` and without `.github/`, except the files in there that it uses: those for licenses, and in `web` the logo and the browser rules (`browser.grit`, `browser.ts`). The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
 
 - `ci.yml` calls the workflow of the second stack with `directory` set, as one more job that `gate` needs.
 - `release.yml` calls it the same way before the build.
@@ -103,7 +103,7 @@ Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
 2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` (Rust: `cargo build` per target) and `make sbom` and uploads the result as an artifact. In Go and `php` the tag is the version and the build stamps it into the program. Swift and `php-app` keep the version in a source file, and the build refuses another one.
 3. `release` runs no project code. It downloads the artifact, writes `checksums.txt`, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all files in one step. A version with anything after the third number becomes a prerelease. For any other version it moves the `release` branch to the tag.
-4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing. crates.io takes no built artifact, so Rust checks out the tag there and packages it without running it.
+4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and read access to the code. It publishes the artifact that was released through trusted publishing. Python and TypeScript check out the tag only to take uv and Node in the version of the project (`required-version` in `pyproject.toml`, `.node-version`), and run nothing from it. crates.io takes no built artifact, so Rust checks out the tag there and packages it without running it.
 
 5. `image` runs only when the root holds a `Dockerfile`. It builds the image for x86-64 and ARM64 from the released archives, pushes it to `ghcr.io/umpty/<name>` with the full version, the minor version and `latest`, and attests it. See [blueprints/service.md](blueprints/service.md#distribution).
 

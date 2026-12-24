@@ -20,8 +20,8 @@
 
 - No runtime dependencies, because a clone has no `vendor/`. `make lint` refuses one. It has its own autoloader and an HTML builder that escapes everything.
 - The release pull request sets the version in `src/Version.php`, and `make build` refuses any other. A release also ships `<name>.tar.gz`, so the latest archive has a fixed address.
-- Everything of the user is in `var/`. The application refuses to start when the web server would serve it.
-- Changes to the database are listed in `src/Schema.php` and are never edited after a release. A renamed setting goes into `Config::RENAMED`. After a release with a new format, `make fixture` keeps its data for the upgrade test.
+- Everything of the user is in `var/`. The application refuses to start when the web server would serve it. On Apache it needs `mod_rewrite` and `AllowOverride All`, and the README says so.
+- Changes to the database are listed in `src/Schema.php` and are never edited after a release. A renamed setting goes into `Config::RENAMED`. After a release with a new format, `make fixture` keeps its data for the upgrade test. The upgrade test fails when the fixture of an earlier format is missing.
 - `src/Platform/` and the entry points are managed files, so a fix to the way updates work reaches every project.
 - The sample page has no accounts. Sign in comes before anything private.
 - Browser tests live in `tests/browser/`, a Node project of its own with a `package-lock.json`, a `.node-version` and the `.npmrc` of `template-ts`. CI then runs `make browser`, which the project defines in `project.mk`. It ignores `node_modules/`, and it takes over `.github/dependabot.yml` to add an `npm` entry for that directory.
@@ -73,7 +73,7 @@ The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public
 [security.md](security.md#web) holds the rules. In PHP they mean:
 
 - **Output.** A template engine with automatic escaping, or the HTML builder of `template-php-app`, writes all HTML. Its default covers HTML text and quoted attributes: a value in a script, a style or a URL is escaped for that place. No `raw` on data from outside. Never build HTML, SQL or shell commands by concatenation.
-- **Queries.** PDO prepared statements, with `PDO::ATTR_EMULATE_PREPARES` off and `PDO::ERRMODE_EXCEPTION`. Identifiers that cannot be bound come from an allow list.
+- **Queries.** PDO prepared statements, with `PDO::ATTR_EMULATE_PREPARES` off and `PDO::ERRMODE_EXCEPTION`. Identifiers that cannot be bound come from an allow list. In `template-php-app` the methods of `Database` take a `literal-string`, so `make lint` refuses a query that is built from a value.
 - **Session settings.** `session.name=__Host-session`, `session.cookie_secure=1`, `session.cookie_httponly=1`, `session.cookie_samesite=Lax`, `session.use_strict_mode=1`. All are off or different by default in 8.5. Path, domain and identifier length are right by default and stay untouched.
 - **Hosting we do not control.** An application that others host sets every session setting in code with `session_start([...])`, not in `php.ini`, and stores its sessions in its own database. The scheme and the address of the client come from `HTTPS` and `REMOTE_ADDR`. Forwarded headers count only from a proxy named in the configuration.
 - **Session life.** `session_regenerate_id(true)` after sign in and every change of privilege. The idle and the absolute timeout are timestamps in the session, checked on every request: `session.gc_maxlifetime` only cleans up. Sign out calls `session_destroy()` and expires the cookie. Sessions are stored so that a password change can end all sessions of that user.

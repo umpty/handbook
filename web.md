@@ -17,6 +17,8 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 
 - Vite builds the site, and its only output is static files. No framework. A warning of the build is an error.
 - biome also formats and lints CSS and HTML. It rejects a hex colour outside `src/tokens.css`, a class or a custom property that does not exist, a class nothing uses, and CSS that is not [Baseline widely available](https://web.dev/baseline).
+- In `src/` biome also rejects what the policy of the page or the shared origin forbids: HTML from a string (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`), an event handler set as an attribute, a timer with a string, `localStorage.clear()` and `sessionStorage.clear()`, and a name for storage, a database or a cache that is written out and does not start with `<name>:`. A name that is held in a constant is not seen. `.github/browser.ts` proves each rule.
+- knip follows `@import` in the stylesheets of `src/`, so a package that only a stylesheet uses counts as used, and a stylesheet that nothing links is reported.
 - html-validate checks the built pages: valid HTML, every internal link and `#` target exists and stays under the base path, the policy comes first and is strict (scripts only from the site itself or by hash, trusted types required), nothing is inline.
 - What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete. The build fails when a package that ships has no license text: read it at the source and put it in `.github/notices/<name>.txt`, named as in [templates.md](templates.md#releaseyml).
 - `make dev` serves the site while working on it.
@@ -69,20 +71,42 @@ The template starts from `default-src 'none'` and allows its own scripts, styles
 
 - No inline script, style or event handler, and no `'unsafe-inline'` or `'unsafe-eval'`. WebAssembly needs `'wasm-unsafe-eval'` in `script-src`. A file the user picks, shown as an image, needs `blob:` in `img-src`.
 - Trusted Types are on and no policy may be created, so `innerHTML` and everything like it fails. Build the page from elements and text.
-- The address of a worker counts as script, so it needs one policy. Name it after the project in `trusted-types`, and give it only addresses that the build made. `src/trusted.ts`:
+- zod tries `new Function` when the first object schema is made. The policy refuses that and reports it, which fails every end to end test. Call `z.config({ jitless: true })` in one module of the project, and import `z` from that module everywhere, so that it runs before any schema exists. The build fails when zod is in the site and no module does this.
+- The address of a worker counts as script, so it needs one policy. Name it after the project in `trusted-types`, and give it only addresses that the build made. `src/trusted.ts` takes the factory as a parameter, because Chromium always has one and a test must also run without:
 
 ```ts
 type Rules = { readonly createScriptURL: (url: string) => string };
+type Factory = { readonly createPolicy: (name: string, rules: Rules) => Rules };
 
 declare global {
   interface Window {
-    readonly trustedTypes?: { readonly createPolicy: (name: string, rules: Rules) => Rules };
+    readonly trustedTypes?: Factory;
   }
 }
 
 const rules: Rules = { createScriptURL: (url) => url };
 
-export const trusted: Rules = window.trustedTypes?.createPolicy('<name>', rules) ?? rules;
+/** A browser without trusted types takes the address as it is. */
+export function policy(factory: Factory | undefined): Rules {
+  return factory?.createPolicy('<name>', rules) ?? rules;
+}
+
+export const trusted: Rules = policy(window.trustedTypes);
+```
+
+`test/unit/trusted.test.ts`:
+
+```ts
+import { expect, test } from 'vitest';
+import { policy, trusted } from '../../src/trusted.ts';
+
+test('the policy of the browser keeps the address', () => {
+  expect(String(trusted.createScriptURL('./work.js'))).toBe('./work.js');
+});
+
+test('a browser without trusted types gets the address as it is', () => {
+  expect(policy(undefined).createScriptURL('./work.js')).toBe('./work.js');
+});
 ```
 
 ```ts
