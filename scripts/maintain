@@ -42,7 +42,7 @@ formulas() {
 
 "$here/merge-updates" > "$work/merge" || echo "merge-updates failed" >> "$work/merge"
 "$here/sync-all" > "$work/sync" || echo "sync-all failed" >> "$work/sync"
-(formulas) || echo "update-tap failed" >> "$work/sync"
+(formulas) >> "$work/sync" || echo "update-tap failed" >> "$work/sync"
 "$here/resume-releases" > "$work/releases" || echo "resume-releases failed" >> "$work/releases"
 "$here/outdated" > "$work/pins" || echo "outdated failed" >> "$work/pins"
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins"
