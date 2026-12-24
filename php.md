@@ -9,6 +9,23 @@
 - `make check` needs `jq`, and the PCOV or Xdebug extension for coverage. `tests/coverage.php` enforces the floor, because PHPUnit has none. Every file under `src/` counts, also one that no test loads.
 - Configuration files carry the `.dist` name. A local override without it is ignored by git and never used in CI.
 
+## Two templates
+
+| Stack | For |
+|---|---|
+| `php` | A library, a command line tool, or code inside an existing PHP system |
+| `php-app` | An application that people host themselves on ordinary PHP hosting |
+
+`template-php-app` runs from a clone and updates with `git pull`:
+
+- No runtime dependencies, because a clone has no `vendor/`. `make lint` refuses one. It has its own autoloader and an HTML builder that escapes everything.
+- The release pull request sets the version in `src/Version.php`, and `make build` refuses any other. A release also ships `<name>.tar.gz`, so the latest archive has a fixed address.
+- Everything of the user is in `var/`. The application refuses to start when the web server would serve it.
+- Changes to the database are listed in `src/Schema.php` and are never edited after a release. A renamed setting goes into `Config::RENAMED`. After a release with a new format, `make fixture` keeps its data for the upgrade test.
+- `src/Platform/` and the entry points are managed files, so a fix to the way updates work reaches every project.
+- The sample page has no accounts. Sign in comes before anything private.
+- A directory `tests/browser/` with a `package-lock.json` and a `.node-version` makes CI run `make browser`.
+
 ## Types
 
 - Every file starts with `declare(strict_types=1)`.
@@ -55,7 +72,7 @@ The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public
 
 [security.md](security.md#web) holds the rules. In PHP they mean:
 
-- **Output.** A template engine with automatic escaping writes all HTML. Its default covers HTML text and quoted attributes: a value in a script, a style or a URL is escaped for that place. No `raw` on data from outside. Never build HTML, SQL or shell commands by concatenation.
+- **Output.** A template engine with automatic escaping, or the HTML builder of `template-php-app`, writes all HTML. Its default covers HTML text and quoted attributes: a value in a script, a style or a URL is escaped for that place. No `raw` on data from outside. Never build HTML, SQL or shell commands by concatenation.
 - **Queries.** PDO prepared statements, with `PDO::ATTR_EMULATE_PREPARES` off and `PDO::ERRMODE_EXCEPTION`. Identifiers that cannot be bound come from an allow list.
 - **Session settings.** `session.name=__Host-session`, `session.cookie_secure=1`, `session.cookie_httponly=1`, `session.cookie_samesite=Lax`, `session.use_strict_mode=1`. All are off or different by default in 8.5. Path, domain and identifier length are right by default and stay untouched.
 - **Hosting we do not control.** An application that others host sets every session setting in code with `session_start([...])`, not in `php.ini`, and stores its sessions in its own database. The scheme and the address of the client come from `HTTPS` and `REMOTE_ADDR`. Forwarded headers count only from a proxy named in the configuration.
@@ -83,7 +100,8 @@ Use these before looking further: `symfony/console` (arguments), `symfony/proces
 ## Performance
 
 - Production runs with OPcache on and the autoloader from `composer install --no-dev --classmap-authoritative`.
-- An application that people update with `git pull` or by unpacking an archive keeps `opcache.validate_timestamps=1`, or the server goes on running the old code. `0` is only for a deploy that reloads PHP itself.
+- OPcache mixes two versions after an update of an application that people pull or unpack themselves. It looks at each file again at its own moment, or never, so a cached class of the old version asks for one that is gone, and the site is down until the cache expires. No setting prevents that. `src/Platform/Release.php` of `template-php-app` does: a request shortly after an update runs without the cache.
+- `opcache.validate_timestamps=0` belongs to a deploy that restarts PHP itself.
 - Measure with `phpbench` before and after. Keep the benchmark in the repository.
 - Fix the query count and the algorithm first. Stream large data with generators instead of loading it into arrays.
 
@@ -91,6 +109,6 @@ Use these before looking further: `symfony/console` (arguments), `symfony/proces
 
 `<name>-<version>.tar.gz` on the GitHub release: the source without tests and tooling, with production dependencies and an optimized autoloader in `vendor/`. It runs after unpacking.
 
-The version is the tag. `composer.json` has no `version` field, as Composer and Packagist advise, and `make lint` rejects one. A release therefore changes no file: the pull request titled `Release vX.Y.Z` in [releases.md](releases.md#shipping-a-version) is an empty commit. The build writes the version into the archive, readable with `Composer\InstalledVersions`. A prerelease is tagged `v1.0.0-RC1`, with `alpha`, `beta` or `RC`.
+The version is the tag. `composer.json` has no `version` field, as Composer and Packagist advise, and `make lint` rejects one. A release of a library or tool therefore changes no file: the pull request titled `Release vX.Y.Z` in [releases.md](releases.md#shipping-a-version) is an empty commit. The build writes the version into the archive, readable with `Composer\InstalledVersions`. A prerelease is tagged `v1.0.0-RC1`, with `alpha`, `beta` or `RC`.
 
 Packagist picks up a tag by itself through its GitHub hook. There is no token and no `PUBLISH` step. A library is submitted to Packagist once, by hand.

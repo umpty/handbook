@@ -39,7 +39,7 @@ For software that people host themselves, updating is `git pull` and nothing els
 - Users clone the `release` branch, never `main`. It only moves forward, so a pull never conflicts.
 - No tracked file is ever meant to be edited. Configuration is a file that git ignores, created from defaults on the first start. A user who never touches a tracked file never gets a merge conflict.
 - Everything the application writes is in `var/`: configuration, data, uploads, caches, logs. The web server must not serve it. The application checks that on install and refuses to go on when it is exposed.
-- Dependencies come along without a second command. An application with a start command of its own notices that the lockfile changed and installs them. A PHP application on ordinary hosting has no such command, so it has no runtime dependencies outside the repository, or it is installed and updated from the release archive, which holds `vendor/`: unpack it over the installation, which touches nothing of the user.
+- Dependencies come along without a second command. An application with a start command of its own notices that the lockfile changed and installs them. A PHP application on ordinary hosting has no such command, so it has no runtime dependencies outside the repository. See [php.md](php.md#two-templates).
 - The first start after a pull migrates the data, under a lock, so two processes never do it at once.
 - While it migrates, the application answers with a short maintenance page, not with errors.
 - A file that a release drops stays behind when an archive is unpacked over the installation. It must do no harm: migrations, routes and plugins are named in a list in the code, and never found by reading a directory.
