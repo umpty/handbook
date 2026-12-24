@@ -8,6 +8,7 @@ fi
 
 name=$1
 repo="umpty/$name"
+here=$(cd "$(dirname "$0")" && pwd)
 
 fail() {
   echo "publish: $1" >&2
@@ -44,15 +45,23 @@ if [ "$answer" != "$name" ]; then
   fail "cancelled"
 fi
 
-while runs=$(gh run list --repo "$repo" --limit 100 --json databaseId --jq '.[].databaseId') && [ -n "$runs" ]; do
+while true; do
+  runs=$(gh run list --repo "$repo" --limit 100 --json databaseId --jq '.[].databaseId')
+  if [ -z "$runs" ]; then
+    break
+  fi
   for run in $runs; do
     gh run delete "$run" --repo "$repo"
   done
 done
 
+unfinished() {
+  echo "publish: stopped halfway, $repo is public without all its protections. Go on with: $here/protect $name" >&2
+}
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
-
-"$(cd "$(dirname "$0")" && pwd)/protect" "$name"
+trap unfinished ERR
+"$here/protect" "$name"
+trap - ERR
 
 if gh api "repos/$repo/pages" --silent 2> /dev/null; then
   gh workflow run ci --repo "$repo" --ref main

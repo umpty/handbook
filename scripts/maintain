@@ -41,7 +41,9 @@ formulas() {
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins"
 
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins" |
-  grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/open" || true
+  grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/all" || true
+# GitHub refuses an issue of more than 65536 characters
+awk '{ size += length($0) + 1 } size > 60000 { print "- more, see the log of the worker"; exit } { print }' "$work/all" > "$work/open"
 
 number=$(gh api -X GET repos/umpty/.github/issues -f state=open -f creator="$author" -f per_page=100 --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
 if [ -s "$work/open" ]; then
