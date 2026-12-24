@@ -18,8 +18,8 @@ filter='
   | .commits as $commits
   | def only($login): ($commits | length > 0)
       and all($commits[]; .author == $login and (.committer == $login or .committer == "web-flow"));
-    ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and only("dependabot[bot]")
-      and env.shared != "yes") as $update
+    ((.headRefName | test("^dependabot/.+/minor-[0-9a-f]{10}$")) and (.title | test(" the minor group( |$)"))
+      and .author.is_bot and only("dependabot[bot]") and env.shared != "yes") as $update
   | (.author.login == env.author and only(env.committer)
       and (.headRefName == "sync-template" or (.headRefName == "update-formulas" and env.name == "homebrew-tap"))) as $own
   | if .isCrossRepository or .isDraft then empty

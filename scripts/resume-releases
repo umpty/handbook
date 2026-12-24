@@ -13,7 +13,6 @@ lacked_runner() {
   done
 }
 
-failed=0
 repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
 for name in $repos; do
   repo="umpty/$name"
@@ -22,8 +21,7 @@ for name in $repos; do
   fi
   if ! run=$(gh run list --repo "$repo" --workflow release.yml --limit 1 --json databaseId,conclusion,createdAt,headBranch \
     --jq ".[] | select(.conclusion | IN(\"failure\", \"cancelled\", \"timed_out\", \"startup_failure\")) | select(.createdAt > \"$since\") | \"\(.databaseId) \(.headBranch)\""); then
-    echo "$name: reading the releases failed"
-    failed=1
+    echo "$name: the releases could not be read and needs a person"
     continue
   fi
   if [ -z "$run" ]; then
@@ -45,4 +43,3 @@ for name in $repos; do
     echo "$name: the release $tag had no runner and needs a person: gh run rerun $id --failed --repo $repo"
   fi
 done
-exit "$failed"
