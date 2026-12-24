@@ -9,7 +9,7 @@ content() {
 }
 
 release() {
-  gh api "repos/$1/releases?per_page=60" --jq "[.[] | select((.draft or .prerelease | not) and .published_at < \"$before\") | .tag_name | select(test(\"^(v|swift-)?[0-9]+[.][0-9.]+(-RELEASE)?\$\"))] | .[]" |
+  gh api "repos/$1/releases?per_page=60" --jq "[.[] | select((.draft or .prerelease | not) and .published_at < \"$before\") | .tag_name | select(test(\"^(v|swift-)?${2:-}[0-9]+[.][0-9.]+(-RELEASE)?\$\"))] | .[]" |
     sed -E 's/^(v|swift-)//; s/-RELEASE$//' | sort -V | tail -n 1
 }
 
@@ -26,7 +26,7 @@ compare() {
 pinned() {
   local where=$1 path=$2 pattern=$3 what=$4 current latest
   current=$(content "$where" "$path" | sed -nE "s#.*$pattern.*#\\1#p" | head -n 1) || current=
-  latest=$(release "$what") || latest=
+  latest=$(release "$what" "${5:-}") || latest=
   compare "$where" "$what" "$current" "$latest"
 }
 
@@ -40,6 +40,8 @@ pinned template-go Makefile '^CYCLONEDX_GOMOD_VERSION := v([0-9.]+)' CycloneDX/c
 pinned template-swift .swift-version '^([0-9.]+)$' swiftlang/swift
 pinned template-swift Makefile '^SWIFTLY_VERSION := ([0-9.]+)' swiftlang/swiftly
 pinned template-cpp .github/workflows/release.yml 'cmake-([0-9.]+)-linux' Kitware/CMake
+pinned template-python .github/workflows/release.yml ' version: ([0-9]+[.][0-9]+[.][0-9]+)' astral-sh/uv
+pinned template-ts .github/workflows/release.yml ' node-version: ([0-9]+[.][0-9]+[.][0-9]+)' nodejs/node "$(content template-ts .node-version)[.]"
 
 fetch() {
   curl --fail --silent --show-error --location --proto '=https' "$1"
