@@ -105,12 +105,18 @@ git add --all
 git commit --quiet --amend --message "Initial commit"
 
 unfinished() {
-  echo "new-project: stopped halfway. Go on in $name with: gh auth setup-git && git push --set-upstream origin main && $here/protect $name" >&2
+  echo "new-project: stopped halfway. Go on in $name with: gh auth setup-git && git push --force --set-upstream origin main && $here/protect $name" >&2
 }
 cause="gh could not create $repo"
-gh repo create "$repo" "--$visibility" --description "${description%.}" --source .
+gh repo create "$repo" "--$visibility" --description "${description%.}" --template "umpty/template-$stack"
 trap unfinished ERR
-git -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet --set-upstream origin main
+git remote add origin "https://github.com/$repo.git"
+# GitHub fills the repository from the template in the background.
+for _ in {1..60}; do
+  ! gh api "repos/$repo/branches/main" --silent 2> /dev/null || break
+  sleep 1
+done
+git -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet --force --set-upstream origin main
 case "$stack" in
   ts) topic=typescript ;;
   php-app) topic=php ;;
