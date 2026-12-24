@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+here=$(cd "$(dirname "$0")" && pwd)
+tonight=$(perl -MPOSIX=strftime -e 'print strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time - 12 * 3600))')
 bot=${UMPTY_BOT:-}
 if [ -n "$bot" ]; then
   export author="app/$bot" committer="${bot}[bot]"
@@ -10,7 +12,7 @@ else
 fi
 
 # shellcheck disable=SC2016 # jq expands these, not the shell
-filter='
+export filter='
   .[]
   | (.statusCheckRollup // []) as $checks
   | ([$checks[] | select(.name == "gate" and .conclusion == "SUCCESS")] | length > 0) as $gate
@@ -24,7 +26,8 @@ filter='
       and (.headRefName == "sync-template" or (.headRefName == "update-formulas" and env.name == "homebrew-tap"))) as $own
   | if .isCrossRepository or .isDraft then empty
     elif ($update or $own) and $gate and $clean then "merge \(.number) \(.headRefOid) \(.title)"
-    elif $update or $own then "wait \(.number) \(.headRefOid) \(.title)"
+    elif $own then "again \(.number) \(.headRefOid) \(.title)"
+    elif $update then "wait \(.number) \(.headRefOid) \(.title)"
     elif (.headRefName | startswith("dependabot/")) then "read \(.number) \(.headRefOid) \(.title)"
     else empty end
 '
@@ -45,19 +48,29 @@ candidates() {
   done
 }
 
-failed=0
-repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
-for name in $repos; do
-  repo="umpty/$name"
+# prints how often the run has been tried that it starts again, and 0 when it starts none: a run goes again once a night
+again() {
+  local runs run times=0
+  runs=$(gh api "repos/$repo/actions/runs?head_sha=$1&per_page=100" --jq ".workflow_runs[]
+    | select(.status == \"completed\" and (.conclusion | IN(\"success\", \"skipped\", \"neutral\") | not))
+    | select(.run_attempt == 1 or .run_started_at < \"$tonight\") | \"\(.id):\(.run_attempt)\"") || return 1
+  for run in $runs; do
+    if "$here/lacked-runner" "$repo" "${run%:*}" && gh run rerun "${run%:*}" --repo "$repo" --failed > /dev/null 2>&1; then
+      times=${run#*:}
+    fi
+  done
+  echo "$times"
+}
+
+merge() {
+  local repo="umpty/$1" pulls action number commit title times
+  export name=$1 shared=no
   case "$name" in
     .github | handbook | install | homebrew-tap) shared=yes ;;
-    *) shared=no ;;
   esac
-  export name shared
   if ! pulls=$(candidates | jq -rs "$filter"); then
     echo "$name: reading the pull requests failed"
-    failed=1
-    continue
+    return 1
   fi
   while read -r action number commit title; do
     case "$action" in
@@ -68,9 +81,21 @@ for name in $repos; do
           echo "$name #$number could not be merged: $title"
         fi
         ;;
+      again)
+        times=$(again "$commit" < /dev/null) || times=0
+        case "$times" in
+          0) echo "$name #$number checks are not green: $title" ;;
+          1) echo "$name #$number checks run again, they had no runner: $title" ;;
+          *) echo "$name #$number checks are not green after $times tries, the last one had no runner and they run again: $title" ;;
+        esac
+        ;;
       wait) echo "$name #$number checks are not green: $title" ;;
       read) echo "$name #$number needs a person: $title" ;;
     esac
   done <<< "$pulls"
-done
-exit "$failed"
+}
+export here tonight
+export -f candidates again merge
+
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
+"$here/each-project" merge-updates merge <<< "$repos"
