@@ -29,6 +29,7 @@ if ! command -v actionlint > /dev/null; then
   printf '#!/bin/sh\nexec uvx --quiet --from actionlint-py --with shellcheck-py actionlint "$@"\n' > "$RUNNER_TEMP/bin/actionlint"
   chmod +x "$RUNNER_TEMP/bin/actionlint"
 fi
+command -v gitleaks > /dev/null || { echo "check-repo: install gitleaks" >&2; exit 1; }
 export PATH="$RUNNER_TEMP/bin:$PATH"
 
 gh api repos/umpty/.github/contents/.github/workflows/repo.yml --jq .content | base64 --decode > "$RUNNER_TEMP/repo.yml"
@@ -59,14 +60,10 @@ for step in $steps; do
   fi
 done
 
-if command -v gitleaks > /dev/null; then
-  if gitleaks git --redact --no-banner --log-level error; then
-    echo "ok secrets"
-  else
-    echo "failed secrets"
-    status=1
-  fi
+if gitleaks git --redact --no-banner --log-level error; then
+  echo "ok secrets"
 else
-  echo "skipped secrets, gitleaks is not installed"
+  echo "failed secrets"
+  status=1
 fi
 exit "$status"
