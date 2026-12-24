@@ -27,7 +27,7 @@ Every project has its own mark in `.github/logo.svg`:
 
 - Plain and factual. State what it does. No superlatives, no slogans, no exclamation marks.
 - Short sentences, active voice, present tense.
-- Plain ASCII punctuation, no emoji. CI rejects em dashes and emoji in Markdown.
+- Plain ASCII punctuation, no emoji. CI rejects em dashes, emoji, check marks and other picture symbols in Markdown. The symbols of keyboard keys, such as the command and return key, pass.
 - Examples are real and run as written.
 - At most two badges: CI status and current version.
 
