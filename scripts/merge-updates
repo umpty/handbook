@@ -27,6 +27,19 @@ filter='
     else empty end
 '
 
+candidates() {
+  local numbers number
+  numbers=$(gh pr list --repo "$repo" --limit 100 --json number,headRefName,isCrossRepository,isDraft --jq '
+    .[]
+    | select((.isCrossRepository or .isDraft) | not)
+    | select(.headRefName | test("^(dependabot/|sync-template$|update-formulas$)"))
+    | .number') || return 1
+  for number in $numbers; do
+    gh pr view "$number" --repo "$repo" \
+      --json number,title,author,headRefName,headRefOid,isCrossRepository,isDraft,commits,statusCheckRollup || return 1
+  done
+}
+
 failed=0
 repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
 for name in $repos; do
@@ -36,9 +49,7 @@ for name in $repos; do
     *) shared=no ;;
   esac
   export name shared
-  if ! pulls=$(gh pr list --repo "$repo" --limit 30 \
-    --json number,title,author,headRefName,headRefOid,isCrossRepository,isDraft,commits,statusCheckRollup \
-    --jq "$filter"); then
+  if ! pulls=$(candidates | jq -rs "$filter"); then
     echo "$name: reading the pull requests failed"
     failed=1
     continue

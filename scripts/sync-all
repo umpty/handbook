@@ -8,7 +8,7 @@ export here branch work
 trap 'rm -rf "$work"' EXIT
 
 sync() {
-  local name=$1 repo="umpty/$1" changes url
+  local name=$1 repo="umpty/$1" changes url known='' writer=''
   gh repo clone "$repo" "$work/$name" -- --quiet --depth 1 || return 1
   if [ ! -f "$work/$name/.github/template" ]; then
     return 0
@@ -20,14 +20,21 @@ sync() {
   fi
   git -C "$work/$name" switch --quiet --create "$branch" || return 1
   git -C "$work/$name" add --all || return 1
-  if git -C "$work/$name" fetch --quiet origin "$branch" 2> /dev/null &&
-    [ "$(git -C "$work/$name" write-tree)" = "$(git -C "$work/$name" rev-parse 'FETCH_HEAD^{tree}')" ]; then
+  if git -C "$work/$name" fetch --quiet --depth 1 origin "$branch" 2> /dev/null; then
+    known=$(git -C "$work/$name" rev-parse 'FETCH_HEAD^{tree}') || return 1
+    writer=$(git -C "$work/$name" log -1 --format=%ae FETCH_HEAD) || return 1
+  fi
+  if [ "$known" = "$(git -C "$work/$name" write-tree)" ]; then
     echo "$name: pull request is up to date"
+  elif [ -n "$known" ] && [ "$writer" != "$(git -C "$work/$name" config user.email)" ]; then
+    echo "$name: the sync branch has commits by somebody else and needs a person"
+    return 0
   else
     git -C "$work/$name" commit --quiet --message "Sync with the template" || return 1
     git -C "$work/$name" push --quiet --force origin "$branch" || return 1
   fi
-  url=$(gh pr list --repo "$repo" --head "$branch" --json url --jq '.[0].url // empty') || return 1
+  url=$(gh pr list --repo "$repo" --head "$branch" --json url,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].url // empty') || return 1
   if [ -z "$url" ]; then
     url=$(gh pr create --repo "$repo" --head "$branch" --title "Sync with the template" \
       --body "Brings the managed files up to date with the current template.") || return 1

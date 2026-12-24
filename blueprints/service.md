@@ -63,7 +63,7 @@ USER nonroot
 ENTRYPOINT ["/usr/local/bin/<name>"]
 ```
 
-- Every base image is pinned to a digest and the last user is not root. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves.
+- Every base image is pinned to a digest and the last stage names a user that is not root. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves.
 - A program linked against the C library needs `base-debian13` or `cc-debian13` instead of `static-debian13`.
 - The image runs with a read only file system and without capabilities. Everything it writes goes to one volume.
 - Secrets come from mounted files or the environment at runtime, never from the image.

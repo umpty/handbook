@@ -16,8 +16,8 @@ What needs a server follows [blueprints/service.md](blueprints/service.md) and [
 The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typescript.md). What differs:
 
 - Vite builds the site, and its only output is static files. No framework. A warning of the build is an error.
-- biome also formats and lints CSS and HTML. It rejects a colour outside `src/tokens.css`, a class or a custom property that does not exist, a class nothing uses, and CSS that is not [Baseline widely available](https://web.dev/baseline).
-- html-validate checks the built pages: valid HTML, every internal link and `#` target exists and stays under the base path, the policy comes first and is strict, nothing is inline.
+- biome also formats and lints CSS and HTML. It rejects a hex colour outside `src/tokens.css`, a class or a custom property that does not exist, a class nothing uses, and CSS that is not [Baseline widely available](https://web.dev/baseline).
+- html-validate checks the built pages: valid HTML, every internal link and `#` target exists and stays under the base path, the policy comes first and is strict (scripts only from the site itself or by hash, trusted types required), nothing is inline.
 - What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete.
 - `make dev` serves the site while working on it.
 - `make setup` downloads the three browsers. `BROWSERS=chromium` limits it on a slow connection, but `make test` needs all three.

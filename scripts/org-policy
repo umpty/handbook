@@ -19,4 +19,5 @@ Set these by hand under the organization settings. The API does not accept them:
 - Member privileges: do not allow members to delete or transfer repositories
 - Member privileges: do not allow members to change repository visibility
 - Member privileges: do not allow members to invite outside collaborators
+- Packages: allow public packages, or no container image can be used by anybody
 TEXT

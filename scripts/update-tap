@@ -22,7 +22,7 @@ build() {
 system_block() {
   local os=$1 universal arm intel
   if universal=$(build "$os-universal" "    "); then
-    printf '\n  on_%s do\n%s\n  end\n' "$os" "$universal"
+    printf '\n\n  on_%s do\n%s\n  end' "$os" "$universal"
     return
   fi
   arm=$(build "$os-aarch64" "      ") || arm=
@@ -30,14 +30,14 @@ system_block() {
   if [ -z "$arm$intel" ]; then
     return
   fi
-  printf '\n  on_%s do\n' "$os"
+  printf '\n\n  on_%s do\n' "$os"
   if [ -n "$arm" ]; then
     printf '    on_arm do\n%s\n    end\n' "$arm"
   fi
   if [ -n "$intel" ]; then
     printf '    on_intel do\n%s\n    end\n' "$intel"
   fi
-  printf '  end\n'
+  printf '  end'
 }
 
 # shellcheck disable=SC2016 # jq expands these, not the shell
@@ -53,17 +53,23 @@ while read -r name license description; do
   [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
   license=$(gh api "licenses/$license" --jq .spdx_id 2> /dev/null) || continue
   sums=$(gh release download "$tag" --repo "umpty/$name" --pattern checksums.txt --output - 2> /dev/null) || continue
-  blocks=$(system_block macos; system_block linux)
-  if [ -z "$blocks" ]; then
+  macos=$(system_block macos)
+  linux=$(system_block linux)
+  if [ -z "$macos$linux" ]; then
     continue
+  fi
+  only=
+  if [ -z "$linux" ]; then
+    only=$'\n\n  depends_on :macos'
+  elif [ -z "$macos" ]; then
+    only=$'\n\n  depends_on :linux'
   fi
   class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
   cat > "$formulas/$name.rb" <<RUBY
 class $class < Formula
   desc "$description"
   homepage "https://github.com/umpty/$name"
-  license "$license"
-$blocks
+  license "$license"$only$macos$linux
 
   def install
     bin.install Dir["*"].select { |file| File.file?(file) && File.executable?(file) }

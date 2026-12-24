@@ -28,8 +28,13 @@ fail() {
 if ! [[ $name =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || [[ $name == template-* ]]; then
   fail "name must be lowercase kebab case and not start with template-" 2
 fi
-if [ -z "${description%.}" ] || [[ $description == *[\"\\\<\>\&]* ]]; then
-  fail "description must not be empty or contain quotes, backslashes, ampersands or angle brackets" 2
+case "$name" in
+  bin | build | coverage | dist | docs | node_modules | obj | out | src | target | test | tests | var | vendor)
+    fail "$name is the name of a directory in a project" 2
+    ;;
+esac
+if [ -z "${description%.}" ] || [[ $description == *[\"\\\<\>\&[:cntrl:]]* ]]; then
+  fail "description must not be empty or contain quotes, backslashes, ampersands, angle brackets or line breaks" 2
 fi
 case "$size" in
   tool | application | product) ;;
@@ -90,7 +95,12 @@ fi
 git add --all
 git commit --quiet --amend --message "Initial commit"
 
-gh repo create "$repo" "--$visibility" --description "${description%.}" --source . --push
+unfinished() {
+  echo "new-project: stopped halfway. Go on in $name with: git push --set-upstream origin main && $here/protect $name" >&2
+}
+gh repo create "$repo" "--$visibility" --description "${description%.}" --source .
+trap unfinished ERR
+git push --quiet --set-upstream origin main
 "$here/protect" "$name"
 
 echo "https://github.com/$repo"

@@ -7,19 +7,19 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 - Before 1.0 a minor version may break things. 1.0 is released when the interface is one we are willing to keep.
 - Every breaking change is written into the release notes by hand, with the migration.
 - After 1.0 something is removed only in a major version, after at least one minor release in which it still worked and warned, naming the replacement.
-- Only the latest release gets fixes, unless the README names older lines.
+- Only the latest release gets fixes. A release is always made from `main`, and the workflow refuses a tag that is not on it.
 - A prerelease is tagged with a hyphen, in the spelling the language requires, and is marked as such on GitHub.
 
 ## Shipping a version
 
 1. The bar in [quality.md](quality.md) is met and its review passes are done.
-2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. Where the tag alone is the version (Go, PHP, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit.
+2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. Where the tag alone is the version (Go, PHP, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
 3. Merge it. The rest happens by itself: the merge is tagged, everything is checked again, built, released and, where that applies, published.
 4. Install with the command in the README on a machine that never built the project, and run it. Update an older installation the same way. See [updates.md](updates.md#proof).
 
 The workflows are described in [templates.md](templates.md#releaseyml). The page of each language says which artifacts it ships.
 
-If the workflow fails before the GitHub release exists, delete the tag, fix the cause and merge a release pull request again. Once a GitHub release or a registry upload exists the version is spent: fix forward.
+If the workflow fails for a reason outside the project, such as a registry that is down, run its failed jobs again: `gh run rerun <id> --failed` goes on where it stopped. If the project has to change and no GitHub release exists yet, delete the tag, fix the cause and merge a release pull request again. Once a GitHub release or a registry upload exists the version is spent: fix forward.
 
 ## Publishing to a registry
 
@@ -27,7 +27,7 @@ Publishing uses trusted publishing. No registry token is stored anywhere. The pu
 
 - PyPI: add the repository, `release.yml` and the environment `release` as a pending publisher. The first release creates the project.
 - NuGet: add a policy for the owner with the repository, `release.yml` and the environment `release`, and allow new packages. It is active for seven days until the first upload. The variable `NUGET_USER` holds the account name.
-- crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand from a clean checkout of the tag, with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package.
+- crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand from a clean checkout of the tag, with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package. On npm do that on the day of the next release: a new trusted publisher expires when nothing is published with it within two days.
 - Languages without a registry step (Go, Swift, C++, Kotlin) or with a registry that reads tags by itself (PHP) have no publish job.
 
 Then set the repository variable `PUBLISH` to `true`. A project that is not a package leaves it unset.

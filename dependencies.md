@@ -22,7 +22,7 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 - A dependency offered under a choice of licenses is fine when one of them is on the list.
 - A system library under LGPL may be linked dynamically. It is never linked statically and never bundled.
 - A tool used only to build or test, and not shipped to users, is judged on whether its license allows that use.
-- Fonts and other bundled assets count: check their license too. OFL-1.1 is allowed for fonts and for nothing else. Its text ships with the font.
+- Fonts and other bundled assets count: check their license too. OFL-1.1 is meant for fonts. The audit lets it pass and cannot see whether a package is one, so a person looks. Its text ships with the font.
 - A project that needs a copyleft dependency is licensed to match from the start.
 
 ## Versions
@@ -37,9 +37,9 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
   |---|---|
   | Rust | `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0 cargo update <name>` |
   | TypeScript, web | `npm install --package-lock-only --min-release-age=0 <name>@<version>` |
-  | Python | `uv lock --upgrade-package <name> --exclude-newer-package <name>=<today>` |
+  | Python | `exclude-newer-package = { <name> = "<today>" }` under `[tool.uv]` in `pyproject.toml`, then `uv lock --upgrade-package <name>`. The line goes again when the release is seven days old |
   | Go | `go get <module>@<version>`, then `make lock COOLDOWN=0` |
-  | PHP | `COMPOSER_POLICY_COOLDOWN_PERIOD=0 composer update <name>` |
+  | PHP | `COMPOSER_POLICY_COOLDOWN_PERIOD=0 composer update <name>`. Until the release is seven days old `make lock` needs `COMPOSER_POLICY_COOLDOWN_PERIOD=0` too |
   | C# | The exact version in `Directory.Packages.props`, then `make lock` |
   | Kotlin | The exact version in `gradle/libs.versions.toml`, then `make lock` |
 - Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.

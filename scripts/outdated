@@ -41,10 +41,37 @@ pinned template-swift .swift-version '^([0-9.]+)$' swiftlang/swift
 pinned template-swift Makefile '^SWIFTLY_VERSION := ([0-9.]+)' swiftlang/swiftly
 pinned template-cpp .github/workflows/release.yml 'cmake-([0-9.]+)-linux' Kitware/CMake
 
-go=$(curl --fail --silent --show-error --proto '=https' 'https://go.dev/dl/?mode=json' | jq -r '.[0].version' | sed 's/^go//') || go=
-compare template-go Go "$(content template-go .go-version)" "$go"
-vuln=$(curl --fail --silent --show-error --proto '=https' https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version) || vuln=
-compare template-go govulncheck "$(content template-go Makefile | sed -nE 's/^GOVULNCHECK_VERSION := v([0-9.]+)$/\1/p')" "${vuln#v}"
+fetch() {
+  curl --fail --silent --show-error --location --proto '=https' "$1"
+}
+
+go=$(fetch 'https://go.dev/dl/?mode=json' | jq -r '.[0].version') || go=
+date=$(gh api "repos/golang/go/commits/$go" --jq .commit.committer.date) || date=
+if [ -z "$date" ]; then
+  compare template-go Go "" ""
+elif [[ $date < $before ]]; then
+  compare template-go Go "$(content template-go .go-version)" "${go#go}"
+fi
+vuln=$(fetch https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r --arg before "$before" 'if .Time < $before then .Version else "recent" end') || vuln=
+if [ "$vuln" != recent ]; then
+  compare template-go govulncheck "$(content template-go Makefile | sed -nE 's/^GOVULNCHECK_VERSION := v([0-9.]+)$/\1/p')" "${vuln#v}"
+fi
+
+digest() {
+  local where=$1 name=$2 tag=$3 current latest
+  current=$(content "$where" .github/workflows/release.yml | grep -oE "${name#library/}(:$tag)?@sha256:[0-9a-f]{64}" | head -n 1) || current=
+  latest=$(fetch "https://hub.docker.com/v2/repositories/$name/tags/$tag" | jq -r --arg before "$before" 'if .last_updated < $before then .digest else "recent" end') || latest=
+  if [ -z "$current" ] || [ -z "$latest" ]; then
+    echo "$where: the image $name could not be checked"
+    failed=1
+  elif [ "$latest" != recent ] && [ "${current#*@}" != "$latest" ]; then
+    echo "$where: the image $name:$tag is behind"
+  fi
+}
+
+digest template-rust tonistiigi/binfmt latest
+digest template-cpp library/ubuntu 22.04
+
 image() {
   gh api "repos/actions/runner-images/contents/$1" -H 'Accept: application/vnd.github.raw'
 }

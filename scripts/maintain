@@ -5,6 +5,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 title="Needs a person"
+author=@me
+if [ -n "${UMPTY_BOT:-}" ]; then
+  author="app/$UMPTY_BOT"
+fi
 
 formulas() {
   gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 || return 1
@@ -21,9 +25,11 @@ formulas() {
   fi
   git commit --quiet --message "Update formulas" || return 1
   git push --quiet --force origin update-formulas || return 1
-  if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number --jq '.[0].number // empty')" ]; then
+  if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')" ]; then
     gh pr create --repo umpty/homebrew-tap --head update-formulas --title "Update formulas" \
       --body "Follows the latest releases." || return 1
+    gh pr merge update-formulas --repo umpty/homebrew-tap --squash --auto || return 1
   fi
 }
 
@@ -36,7 +42,7 @@ cat "$work/merge" "$work/sync" "$work/pins"
 cat "$work/merge" "$work/sync" "$work/pins" |
   grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/open" || true
 
-number=$(gh issue list --repo umpty/.github --state open --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+number=$(gh issue list --repo umpty/.github --state open --author "$author" --limit 1000 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
 if [ -s "$work/open" ]; then
   if [ -n "$number" ]; then
     gh issue edit "$number" --repo umpty/.github --body-file "$work/open"
