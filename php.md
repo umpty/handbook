@@ -23,7 +23,7 @@
 - Everything of the user is in `var/`. The application refuses to start when the web server would serve it. On Apache it needs `mod_rewrite` and `AllowOverride All`, and the README says so.
 - Changes to the database are listed in `src/Schema.php` and are never edited after a release. A renamed setting goes into `Config::RENAMED`. After a release with a new format, `make fixture` keeps its data for the upgrade test. The upgrade test fails when the fixture of an earlier format is missing.
 - The extensions that `composer.json` requires are also in `Web::EXTENSIONS` and in the README, and a test compares the three. The program names a missing one, on the web and on the command line.
-- The web server sends the files of `public/` itself. `public/.htaccess` adds `X-Content-Type-Options: nosniff` where Apache has `mod_headers`, and the nginx rules of the README add it too; the README names the servers where a file goes out without it.
+- The web server sends the files of `public/` itself. `public/.htaccess` adds `X-Content-Type-Options: nosniff` where Apache has `mod_headers`, and the nginx rules of the README add it too; the README names the servers where a file goes out without it. A file is kept by browsers for a year only under an address with `?v=`, on Apache with `mod_headers` and with the nginx rules alike; a page links every file of `public/` with the version, and the tests refuse a link without it.
 - A new setting is added to an existing `config.ini` with its remark; nothing else in the file changes.
 - `src/Platform/` and the entry points are managed files, so a fix to the way updates work reaches every project.
 - The sample page has no accounts. Sign in comes before anything private.
