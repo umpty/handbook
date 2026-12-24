@@ -111,6 +111,12 @@ cause="gh could not create $repo"
 gh repo create "$repo" "--$visibility" --description "${description%.}" --source .
 trap unfinished ERR
 git -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet --set-upstream origin main
+case "$stack" in
+  ts) topic=typescript ;;
+  php-app) topic=php ;;
+  *) topic=$stack ;;
+esac
+gh repo edit "$repo" --add-topic "$topic"
 "$here/protect" "$name"
 
 echo "https://github.com/$repo"
