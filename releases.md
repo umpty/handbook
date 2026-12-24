@@ -8,12 +8,12 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 - Every breaking change is written into the release notes by hand, with the migration.
 - After 1.0 something is removed only in a major version, after at least one minor release in which it still worked and warned, naming the replacement.
 - Only the latest release gets fixes. A release is always made from `main`, and the workflow refuses a tag that is not on it.
-- A prerelease is tagged with a hyphen, in the spelling the language requires, and is marked as such on GitHub.
+- A prerelease is tagged in the spelling of the language, `v1.0.0-rc.1` or in Python `v1.0.0rc1`, and is marked as such on GitHub.
 
 ## Shipping a version
 
 1. The bar in [quality.md](quality.md) is met and its review passes are done.
-2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. Where the tag alone is the version (Go, PHP, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
+2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. A `php-app` project sets it in `src/Version.php`. Where the tag alone is the version (Go, `php`, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
 3. Merge it. The rest happens by itself: the merge is tagged, everything is checked again, built, released and, where that applies, published.
 4. Install with the command in the README on a machine that never built the project, and run it. Update an older installation the same way. See [updates.md](updates.md#proof).
 
@@ -42,7 +42,7 @@ gh attestation verify <file> --repo umpty/<name>
 
 ## A bad release
 
-A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
+A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. A container image has tags of its own: log in to `ghcr.io` with a token that may write packages, then `docker buildx imagetools create --tag ghcr.io/umpty/<name>:latest ghcr.io/umpty/<name>:<previous>`, and the same for the minor version when both share it. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
 
 ## In public from the start
 

@@ -42,7 +42,9 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
   | PHP | `COMPOSER_POLICY_COOLDOWN_PERIOD=0 composer update <name>`. Until the release is seven days old it is `make lock COMPOSER_POLICY_COOLDOWN_PERIOD=0`, in that order |
   | C# | The exact version in `Directory.Packages.props`, then `make lock` |
   | Kotlin | The exact version in `gradle/libs.versions.toml`, then `make lock` |
-- Dependencies come from the public registry only. No git dependencies, no vendored copies without a recorded source and license.
+  | Swift | `swift package update <name>` |
+  | C++ | The commit of the fixed release as `GIT_TAG` |
+- Dependencies come from the public registry only. No git dependencies, except in Swift and C++, which have no registry: see their pages. No vendored copies without a recorded source and license.
 
 ## Provenance
 

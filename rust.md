@@ -55,7 +55,7 @@ Denied by default. A project that needs it (FFI, audio callbacks, SIMD) does thi
 
 ## Dependencies
 
-- `make audit` runs `cargo deny` with every feature on: advisories, the license list, wildcard versions and unknown sources.
+- `make audit` runs `cargo deny` with every feature on: advisories, the license list, wildcard versions and unknown sources. For a crate that states no license it reads the license file. When it cannot tell, read the license and record it: the project takes over `deny.toml` in `.github/unmanaged` and adds a `[[licenses.clarify]]` entry with the crate, its version, the expression and the hash of the file, so a changed text asks for a new look.
 - Build scripts and proc macros run on the build machine. Look at them when adding a dependency.
 - Optional features are additive. Turning one on never removes or changes anything.
 
