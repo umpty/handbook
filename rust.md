@@ -17,6 +17,9 @@ The template sets these in `Cargo.toml`, and `make lint` denies every warning, c
 - `unwrap_used`, `get_unwrap`, `unwrap_in_result`, `panic_in_result_fn`, `dbg_macro`, `todo`, `unimplemented`, `mem_forget`, `rc_mutex`.
 - `allow_attributes` and `allow_attributes_without_reason`: a suppression is `#[expect(..., reason = "...")]`.
 - `undocumented_unsafe_blocks`, `unreachable_pub`, `unused_qualifications`, `unused_lifetimes`, `trivial_numeric_casts`, `non_ascii_idents`.
+- `print_stdout` and `print_stderr`: a program writes through a handle, see Errors. Tests and build scripts may print, an example writes through a handle too.
+
+`clippy.toml` refuses a `reqwest` client with certificate or hostname checks switched off.
 
 In a workspace the tables move to `[workspace.lints]` and every crate sets `[lints] workspace = true`. A crate that forgets fails `make lint`.
 
@@ -80,6 +83,6 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 
 ## Release
 
-Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. A program that links a system library, such as audio, names its packages in `.github/packages`. Its Linux archives are then linked dynamically on the oldest supported runner, so they need glibc 2.39 or newer and that library on the machine of the user. The checks run on Linux, macOS and Windows before the build.
+Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. A program that links a system library, such as audio, names its packages in `.github/packages`. Its Linux archives are then linked dynamically on the oldest supported runner, so they need glibc 2.39 or newer and that library on the machine of the user. A dependency with C++ code takes the same route: the static build has a C compiler and no C++ compiler, so the project puts `g++` in `.github/packages`, and its Linux archives then also need `libstdc++` on the machine of the user. Without it the check on Linux fails, because it also checks the program for the musl target. `make sbom` lists the dependencies of all eight release targets in one bill. The checks run on Linux, macOS and Windows before the build.
 
 With `PUBLISH` set to `true`, every crate that is not marked `publish = false` goes to crates.io. The first version of each crate is published by hand. See [releases.md](releases.md#publishing-to-a-registry).
