@@ -15,10 +15,12 @@ filter='
   | (.statusCheckRollup // []) as $checks
   | ([$checks[] | select(.name == "gate" and .conclusion == "SUCCESS")] | length > 0) as $gate
   | ([$checks[] | select((.conclusion // .state) | IN("SUCCESS", "SKIPPED", "NEUTRAL") | not)] | length == 0) as $clean
-  | ([.commits[].authors[].login] | unique) as $authors
-  | ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and $authors == ["dependabot[bot]"]
+  | .commits as $commits
+  | def only($login): ($commits | length > 0)
+      and all($commits[]; .author == $login and (.committer == $login or .committer == "web-flow"));
+    ((.headRefName | test("^dependabot/.*/minor-")) and .author.is_bot and only("dependabot[bot]")
       and env.shared != "yes") as $update
-  | (.author.login == env.author and $authors == [env.committer]
+  | (.author.login == env.author and only(env.committer)
       and (.headRefName == "sync-template" or (.headRefName == "update-formulas" and env.name == "homebrew-tap"))) as $own
   | if .isCrossRepository or .isDraft then empty
     elif ($update or $own) and $gate and $clean then "merge \(.number) \(.headRefOid) \(.title)"
@@ -28,15 +30,18 @@ filter='
 '
 
 candidates() {
-  local numbers number
+  local numbers number pull commits
   numbers=$(gh pr list --repo "$repo" --limit 100 --json number,headRefName,isCrossRepository,isDraft --jq '
     .[]
     | select((.isCrossRepository or .isDraft) | not)
     | select(.headRefName | test("^(dependabot/|sync-template$|update-formulas$)"))
     | .number') || return 1
   for number in $numbers; do
-    gh pr view "$number" --repo "$repo" \
-      --json number,title,author,headRefName,headRefOid,isCrossRepository,isDraft,commits,statusCheckRollup || return 1
+    pull=$(gh pr view "$number" --repo "$repo" \
+      --json number,title,author,headRefName,headRefOid,isCrossRepository,isDraft,statusCheckRollup) || return 1
+    commits=$(gh api "repos/$repo/pulls/$number/commits?per_page=100" --paginate \
+      --jq '.[] | {author: .author.login, committer: .committer.login}') || return 1
+    jq --slurpfile commits <(printf '%s\n' "$commits") '.commits = $commits' <<< "$pull" || return 1
   done
 }
 

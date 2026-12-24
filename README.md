@@ -55,6 +55,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/resume-releases` | Lists the releases that stopped. One that only lacked a free runner is run again when the login may do that, otherwise the command is in the list |
 | `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind, except the language versions and GoogleTest, see [templates.md](templates.md#changing-the-standard) |
 | `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
+| `scripts/worker-branch <directory> <repository> <branch>` | Looks up a branch of the worker and tells whether a person has commits on it. Used by `sync-all` and `maintain`, which then leave it alone |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |
 
