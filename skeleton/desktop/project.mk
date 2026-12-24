@@ -10,6 +10,7 @@ bundle:
 
 bundle-macos: contents := target/bundle/$(app).app/Contents
 bundle-macos: notices
+	for target in aarch64-apple-darwin x86_64-apple-darwin; do rustup target add $$target && cargo build --release --locked --target $$target || exit 1; done
 	rm -rf target/bundle
 	mkdir -p "$(contents)/MacOS" "$(contents)/Resources" dist
 	lipo -create -output "$(contents)/MacOS/$(binary)" target/aarch64-apple-darwin/release/$(binary) target/x86_64-apple-darwin/release/$(binary)
