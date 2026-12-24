@@ -43,6 +43,7 @@ For software that people host themselves, updating is `git pull` and nothing els
 - Dependencies come along without a second command. An application with a start command of its own notices that the lockfile changed and installs them. A PHP application on ordinary hosting has no such command, so it has no runtime dependencies outside the repository. See [php.md](php.md#two-templates).
 - The first start after a pull migrates the data, under a lock, so two processes never do it at once.
 - While it migrates, the application answers with a short maintenance page, not with errors.
+- The README gives the way out of an interrupted update: delete the lock files Git left behind, then `git reset --hard origin/release`. Nothing in `var/` is touched.
 - A file that a release drops stays behind when an archive is unpacked over the installation. It must do no harm: migrations, routes and plugins are named in a list in the code, and never found by reading a directory.
 
 ## Proof
