@@ -20,7 +20,7 @@ The standard lives in the convention plugins under `build-logic`, which are mana
 - `explicitApi()`: every public declaration states its visibility and its return type
 - `allWarningsAsErrors`, `extraWarnings` and `progressiveMode` for the compiler. A warning in a build script or a convention plugin is an error too
 - ktlint with its official code style formats and checks sources, build scripts and convention plugins. Lines end at 120 characters, set in `.editorconfig`
-- detekt with type resolution, where every finding fails. `detekt.yml` adds to the default rules: a documentation comment on every public declaration, the coroutine rules, casts and null checks that hide a bug, `TODO()`, and `exitProcess` outside `main`
+- detekt with type resolution, where every finding fails. `detekt.yml` adds to the default rules: a documentation comment on every public declaration, the coroutine rules, casts and null checks that hide a bug, `TODO()`, and `exitProcess` outside `main`. It runs on every source set, benchmarks included. An early return at the start of a function does not count against `ReturnCount`
 - The dependency analysis plugin fails on a dependency that is unused, declared in the wrong configuration, or used but only present through another one
 
 A suppression is `@Suppress` with the rule name on the smallest scope, with a comment that gives the reason. There are no baseline files.
@@ -98,7 +98,7 @@ The standard library and the JDK first: `java.nio.file` (files), `java.net.http.
 - For a program `<name>.tar.gz` and `<name>.zip`, with its jars and start scripts for Unix and Windows. They run on every system, so they carry neither a system nor a version in their name, and the address of the latest one never changes. The commands in the README unpack it, and running them again is the update. The install script and Homebrew expect a single file per system and do not serve these archives.
 - For a library the jar and the sources jar, with the version in their name.
 
-Both need Java 25 or newer on the machine of the user. They carry no JVM. The checks run on every system in `.github/platforms` before the build, which itself runs once, on Linux. The same source gives the same bytes, whatever machine built them.
+Both need Java 25 or newer on the machine of the user. The start script for Unix says so when it finds an older one. They carry no JVM. The checks run on every system in `.github/platforms` before the build, which itself runs once, on Linux. The same source gives the same bytes, whatever machine built them.
 
 `make sbom` adds `<name>.cdx.json` for each of them.
 

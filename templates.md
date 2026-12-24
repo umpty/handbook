@@ -32,6 +32,7 @@ A project does not edit the paths in `.github/managed`. `scripts/sync-project` o
 - A project that must change a managed path lists it in `.github/unmanaged`, one path per line, and gives the reason in `CONTRIBUTING.md`. The sync skips it.
 - Project specific make targets and variables go in `project.mk`, which the `Makefile` includes last.
 - `.github/template` in a project names the stack it came from. `scripts/new-project` writes it.
+- `.gitignore` is not managed, but the sync adds the lines that the template has and the project lacks.
 - A managed file never contains the description of the project.
 - The pins of actions and of the toolchain move in the template and reach a project through the sync. In a project Dependabot opens pull requests for packages only: the rename sets `open-pull-requests-limit: 0` on the other ecosystems, which leaves security updates on. A project that takes over a workflow also takes over `.github/dependabot.yml` and removes that line for `github-actions`.
 
@@ -56,6 +57,7 @@ The root holds the main stack and is the one that is synced. The second part liv
 | `make lock` | Brings the lockfile in line with the manifest. Never upgrades a dependency that is already locked |
 | `make build` | Builds what a release ships, into the place the release workflow reads |
 | `make sbom` | Writes a CycloneDX bill of materials of the locked runtime dependencies, as `<name>.cdx.json`, next to what `make build` produced |
+| `make notices` | Writes `NOTICES`: the name, version, license and full texts of everything of others inside the shipped program. Only in the stacks that ship a program: Rust, Go, C++, C#, Swift, Kotlin |
 | `make check` | `lint`, `test`, `audit` |
 
 The strictest settings a language offers are on by default. New releases of dependencies are not picked up until they are seven days old, through the setting of the package manager where it has one.
@@ -106,6 +108,8 @@ Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 5. `image` runs only when the root holds a `Dockerfile`. It builds the image for x86-64 and ARM64 from the released archives, pushes it to `ghcr.io/umpty/<name>` with the full version, the minor version and `latest`, and attests it. See [blueprints/service.md](blueprints/service.md#distribution).
 
 An archive with programs is named `<name>-<tag>-<os>-<arch>.tar.gz`, or `.zip` for Windows. It builds for the systems in `.github/platforms`: a project that drops one removes that line and nothing else. The os is `linux`, `macos` or `windows`, the arch is `x86_64`, `aarch64` or `universal`. It holds one directory of the same name with the programs, `README.md` and `LICENSE`. Only the programs are installed, so each works as a single file: what it needs is inside it, or it is created on the first start. A program that needs a runtime of its language on the machine (Kotlin, PHP, Python, TypeScript) ships as the page of its language says, and its README has the commands. The installer and the Homebrew formulas rely on this. See [updates.md](updates.md).
+
+Every such archive holds `NOTICES` next to `LICENSE`. `make notices` writes it in the root, where git ignores it: for every component inside the program its name, version, license and full license and notice texts, the runtime and the standard library included where they are embedded. A program without such components gets a file that says so. The target fails when a text cannot be found. Read it at the source and put it in `.github/notices/<name>.txt`, with every character other than letters, digits, `.`, `_` and `-` replaced by `-`. The texts of the runtimes are managed files. `make audit` checks the packages the same way, so a missing text shows before the release.
 
 ## Adding a template
 

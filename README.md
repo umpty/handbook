@@ -50,8 +50,9 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
 | `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
 | `scripts/protect <name>` | Applies the settings and protections of a repository. Safe to run again |
-| `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap` and `outdated`, and one issue with what is left |
+| `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap`, `resume-releases` and `outdated`, and one issue with what is left |
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |
+| `scripts/resume-releases` | Runs the releases again that stopped because GitHub had no runner free, and lists the ones that failed |
 | `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind |
 | `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
