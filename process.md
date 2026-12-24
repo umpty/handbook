@@ -79,6 +79,6 @@ An issue states the observed behaviour, the expected behaviour and how to reprod
 ## Maintenance
 
 - A new issue gets a label and an answer within a week. Data loss and security reports come before all other work.
-- Workers do the routine, every night, from `maintain.yml` in `umpty/.github`: they open a pull request in every project that is behind its template, merge those and the minor dependency updates that are green, and bring the Homebrew formulas up to date.
-- What they cannot decide ends up in one issue in `umpty/.github`, titled `Needs a person`: a major update, a security update, a change whose checks are red, or a release that stopped. It is handled the same week. Read the release notes of a major update before merging it. In a Kotlin project an update or a sync that moves a version needs `make lock` on its branch first.
+- Workers do the routine, every night, from `maintain.yml` in `umpty/.github`: they open a pull request in every project that is behind its template, merge those and the minor dependency updates that are green, and bring the Homebrew formulas up to date. A pull request of their own whose check got no free runner gets its checks run again, once a night.
+- What they cannot decide ends up in one issue in `umpty/.github`, titled `Needs a person`: a major update, a security update, a change whose checks are red, or a release that stopped, a check of the worker that had no runner twice, or the number of projects the worker did not reach within its hour. It is handled the same week. Read the release notes of a major update before merging it. In a Kotlin project an update or a sync that moves a version needs `make lock` on its branch first.
 - `scripts/maintain` does the same by hand.
