@@ -65,6 +65,7 @@ formula() {
     only=$'\n\n  depends_on :linux'
   fi
   class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
+  # Homebrew 4 reads the 64 of aarch64 in the address as the version. Homebrew 7 does not, so its audit calls the version line redundant.
   cat > "$formulas/$name.rb" <<RUBY
 class $class < Formula
   desc "$description"
