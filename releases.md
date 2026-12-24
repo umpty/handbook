@@ -13,7 +13,7 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 ## Shipping a version
 
 1. The bar in [quality.md](quality.md) is met and its review passes are done.
-2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version the template starts with. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. A `php-app` project sets it in `src/Version.php`. Where the tag alone is the version (Go, `php`, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
+2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version `new-project` sets. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. A `php-app` project sets it in `src/Version.php`. Where the tag alone is the version (Go, `php`, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
 3. Merge it. The rest happens by itself: the merge is tagged, everything is checked again, built, released and, where that applies, published.
 4. Install with the command in the README on a machine that never built the project, and run it. Update an older installation the same way. See [updates.md](updates.md#proof).
 
@@ -30,7 +30,7 @@ Publishing uses trusted publishing. No registry token is stored anywhere. The pu
 - crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand: for crates.io from a clean checkout of the tag, for npm the archive of the GitHub release, `npm publish ./<name>-0.1.0.tgz --access public`, because a checkout has no `dist/`. Do it with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package. On npm also allow `npm publish` under the allowed actions, which starts with staged publishing only, and do it on the day of the next release: a new trusted publisher expires when nothing is published with it within two days.
 - Languages without a registry step (Go, Swift, C++, Kotlin) or with a registry that reads tags by itself (PHP) have no publish job.
 
-The README of a Python or TypeScript project installs from the GitHub release. When the package is in the registry it names the package instead: check first that the name there is yours.
+The README of a Python project installs from the `release` branch, that of a TypeScript project from the GitHub release. When the package is in the registry it names the package instead: check first that the name there is yours.
 
 Then set the repository variable `PUBLISH` to `true`. A registry that does not know the publisher yet refuses only the last job: the release itself stands, and after the fix `gh run rerun <id> --failed` publishes it. PyPI then says `invalid-publisher`, npm `ENEEDAUTH`, NuGet `No matching trust policy` and crates.io `No Trusted Publishing config found`. A project that is not a package leaves it unset.
 
