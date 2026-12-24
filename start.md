@@ -30,7 +30,7 @@ Write the choice and the reason into the brief.
 
 ## 4. Create it
 
-Needs `git`, `perl`, `make`, `gh` logged in with the right to create repositories in the organization, and the Requirements in `CONTRIBUTING.md` of the template.
+Needs `git`, `perl`, `make`, `uv` and `gitleaks` for `scripts/check-repo`, `gh` logged in with the right to create repositories in the organization, and the Requirements in `CONTRIBUTING.md` of the template.
 
 Clone the handbook once. Then, from the directory that will contain the project, not from inside the handbook:
 
