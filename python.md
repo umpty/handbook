@@ -31,7 +31,7 @@ The package ships `py.typed`. Entry points are declared in `[project.scripts]`, 
 - Exceptions: raise specific types, catch specific types. Never a bare `except`, never `except Exception: pass`.
 - No mutable default arguments, no module level state, no work at import time.
 - `argparse` parsers set `allow_abbrev=False`.
-- A command line program catches `BrokenPipeError` at the entry point and exits quietly.
+- A command line program treats a closed pipe as the end of output and exits quietly. Windows reports it as `EINVAL` and not as `BrokenPipeError`: `cli.py` in the template handles both.
 - Standard library first. A dependency has to earn its place.
 
 Three lint rules are off on purpose: the two that reject every `subprocess.run` with a list, which is the form required here, and the one that rejects a message built inside `raise`.

@@ -89,7 +89,7 @@ The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public
 
 Every test class names what it covers, and a deprecation, warning, notice, skipped or risky test fails the run.
 
-- `assertSame` for scalars and arrays, which `make lint` enforces. `assertEquals` is for comparing two value objects.
+- `assertSame` for scalars and arrays. `assertEquals` is for value objects and lists of them, and `make lint` refuses it for anything else.
 - PHPStan does not know that warnings become exceptions, and calls `catch (ErrorException)` dead. The function that can cause one says `@throws ErrorException`.
 - The dependency check sees an extension only through its classes and functions. SQLite is `new Pdo\Sqlite(...)`, not `new PDO('sqlite:...')`.
 

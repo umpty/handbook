@@ -44,7 +44,7 @@ Denied by default. A project that needs it (FFI, audio callbacks, SIMD) does thi
 - Keeps it in one crate or one module, named for what it wraps, and marks that module `#[expect(unsafe_code, reason = "...")]`. Every other crate keeps `#![forbid(unsafe_code)]`.
 - Wraps every unsafe block in a safe interface.
 - Puts a `// SAFETY:` comment on every block stating why the invariants hold.
-- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library under AddressSanitizer: `RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target <host>`. Both go into `project.mk` as targets of their own that `test` depends on, as in `test: test-miri`, so CI runs them without a change to a workflow.
+- Runs the tests of pure Rust unsafe code under Miri in CI, on nightly. Miri cannot call foreign functions: wrappers around foreign code are tested against the real library under AddressSanitizer: `RUSTFLAGS=-Zsanitizer=address cargo +nightly test --target <host>`. Neither toolchain is there by itself: the target starts with `rustup toolchain install nightly --profile minimal --component miri,rust-src`. Both go into `project.mk` as targets of their own that `test` depends on, as in `test: test-miri`, so CI runs them without a change to a workflow.
 
 ## Concurrency
 
@@ -80,6 +80,6 @@ Use these before looking further: `clap` (arguments), `serde` (serialization), `
 
 ## Release
 
-Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. A program that links a system library, such as audio, names its packages in `.github/packages`. Its Linux archives are then linked dynamically on the oldest supported runner, so they need glibc 2.35 or newer and that library on the machine of the user. The checks run on Linux, macOS and Windows before the build.
+Archives with every binary of the project for Linux (x86-64 and ARM64, statically linked), macOS (ARM64 and x86-64) and Windows (x86-64 and ARM64) on the GitHub release. A library without a binary ships no archive. A program that links a system library, such as audio, names its packages in `.github/packages`. Its Linux archives are then linked dynamically on the oldest supported runner, so they need glibc 2.39 or newer and that library on the machine of the user. The checks run on Linux, macOS and Windows before the build.
 
 With `PUBLISH` set to `true`, every crate that is not marked `publish = false` goes to crates.io. The first version of each crate is published by hand. See [releases.md](releases.md#publishing-to-a-registry).

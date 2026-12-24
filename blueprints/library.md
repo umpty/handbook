@@ -27,7 +27,7 @@ The one function or type that is the reason the library exists, with its documen
 - **Misuse.** Make the wrong call fail to compile, or fail immediately with a clear error. Never fail silently later.
 - **Concurrency.** State for every type whether it may be shared between threads or tasks. Do not choose a runtime for the caller.
 - **Performance contracts.** State the complexity and the allocation behaviour of the main operations and keep benchmarks that hold them.
-- **Platforms and versions.** State the minimum language version and which release lines get fixes.
+- **Platforms and versions.** State the minimum language version. Only the latest release gets fixes.
 
 ## Tests
 

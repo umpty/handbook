@@ -18,7 +18,7 @@
 - Data from outside (network, storage, user input, environment) is validated at the boundary into typed values before the rest of the code sees it.
 - Only erasable syntax: no enums, no namespaces, no parameter properties. Use unions of string literals.
 
-The linter enforces the rules on this page that a tool can check: `any`, non null assertions, default exports, floating promises, thrown values that are not errors, undeclared dependencies and imports without an extension.
+The linter enforces the rules on this page that a tool can check: `any`, non null assertions, type assertions that narrow, default exports, floating promises, thrown values that are not errors, undeclared dependencies and imports without an extension.
 
 ## Layout
 
