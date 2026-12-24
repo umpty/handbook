@@ -17,6 +17,36 @@ fail() {
 
 command -v gitleaks > /dev/null || fail "gitleaks is not installed"
 
+scan=
+started=
+leave() {
+  local status=$?
+  if [ -n "$scan" ]; then
+    rm -rf "$scan"
+  fi
+  if [ "$status" != 0 ] && [ -n "$started" ]; then
+    echo "publish: stopped halfway. Run it again to go on: $here/publish $name" >&2
+  fi
+}
+trap leave EXIT
+
+finish() {
+  local ci
+  "$here/protect" "$name"
+  ci=$(gh api "repos/$repo/contents/.github/workflows/ci.yml" -H 'Accept: application/vnd.github.raw')
+  if [[ $ci == *actions/deploy-pages@* ]]; then
+    gh workflow run ci --repo "$repo" --ref main
+  fi
+  echo "https://github.com/$repo"
+}
+
+visibility=$(gh api "repos/$repo" --jq .visibility)
+if [ "$visibility" = public ]; then
+  started=yes
+  finish
+  exit 0
+fi
+
 for shared in .github handbook install; do
   if [ "$name" = "$shared" ]; then
     break
@@ -27,13 +57,17 @@ for shared in .github handbook install; do
 done
 
 head=$(gh api "repos/$repo/commits/main" --jq .sha)
-conclusion=$(gh run list --repo "$repo" --workflow ci --branch main --commit "$head" --limit 1 --json conclusion --jq '.[0].conclusion')
+proof=$(gh run list --repo "$repo" --workflow ci --branch main --commit "$head" --limit 1 --json databaseId,conclusion \
+  --jq '.[] | "\(.databaseId) \(.conclusion)"')
+if [ -z "$proof" ]; then
+  fail "there is no run of ci on the latest commit of main. Start one with: git commit --allow-empty --message 'Run the checks' && git push. Then run this again"
+fi
+read -r proof conclusion <<< "$proof"
 if [ "$conclusion" != success ]; then
   fail "ci has not passed on the latest commit of main"
 fi
 
 scan=$(mktemp -d)
-trap 'rm -rf "$scan"' EXIT
 gh repo clone "$repo" "$scan/repo" -- --quiet --mirror
 git -C "$scan/repo" show main:.gitleaksignore > "$scan/ignore" 2> /dev/null || : > "$scan/ignore"
 gitleaks git --redact --no-banner --gitleaks-ignore-path "$scan/ignore" "$scan/repo" || fail "the history contains secrets. Publish a cleaned history as a new repository instead"
@@ -45,8 +79,9 @@ if [ "$answer" != "$name" ]; then
   fail "cancelled"
 fi
 
+started=yes
 while true; do
-  runs=$(gh run list --repo "$repo" --limit 100 --json databaseId --jq '.[].databaseId')
+  runs=$(gh run list --repo "$repo" --limit 100 --json databaseId --jq ".[].databaseId | select(. != $proof)")
   if [ -z "$runs" ]; then
     break
   fi
@@ -55,16 +90,8 @@ while true; do
   done
 done
 
-unfinished() {
-  echo "publish: stopped halfway, $repo is public without all its protections. Go on with: $here/protect $name" >&2
-}
+# last, because a next attempt needs it as long as the repository is private
+gh run delete "$proof" --repo "$repo"
+
 gh repo edit "$repo" --visibility public --accept-visibility-change-consequences
-trap unfinished ERR
-"$here/protect" "$name"
-trap - ERR
-
-if gh api "repos/$repo/pages" --silent 2> /dev/null; then
-  gh workflow run ci --repo "$repo" --ref main
-fi
-
-echo "https://github.com/$repo"
+finish

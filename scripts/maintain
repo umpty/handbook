@@ -12,6 +12,7 @@ else
 fi
 
 formulas() {
+  local known commit theirs owner tree
   gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 || return 1
   "$here/update-tap" "$work/tap" || return 1
   cd "$work/tap" || return 1
@@ -20,10 +21,16 @@ formulas() {
   if git diff --cached --quiet; then
     return 0
   fi
-  if ! git fetch --quiet --depth 1 origin update-formulas 2> /dev/null ||
-    [ "$(git write-tree)" != "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+  known=$("$here/worker-branch" . umpty/homebrew-tap update-formulas) || return 1
+  read -r commit theirs owner <<< "$known"
+  if [ "$owner" = person ]; then
+    echo "homebrew-tap: the update-formulas branch has commits by somebody else and needs a person"
+    return 0
+  fi
+  tree=$(git write-tree) || return 1
+  if [ "$theirs" != "$tree" ]; then
     git commit --quiet --message "Update formulas" || return 1
-    git push --quiet --force origin update-formulas || return 1
+    git push --quiet --force-with-lease="refs/heads/update-formulas:$commit" origin update-formulas || return 1
   fi
   if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number,isCrossRepository \
     --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')" ]; then

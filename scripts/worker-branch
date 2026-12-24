@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 3 ]; then
+  echo "usage: worker-branch <directory> <repository> <branch>" >&2
+  exit 2
+fi
+
+cd "$1"
+repo=$2
+refs=$(git ls-remote origin "refs/heads/$3")
+if [ -z "$refs" ]; then
+  exit 0
+fi
+commit=${refs%%[[:space:]]*}
+git fetch --quiet --depth 1 origin "$commit"
+tree=$(git rev-parse "$commit^{tree}")
+
+me=$(git config user.email)
+export me
+# shellcheck disable=SC2016 # jq expands these, not the shell
+owner=$(gh api "repos/$repo/compare/main...$commit" --jq '
+  def worker: . == env.me or endswith("+umpty-bot[bot]@users.noreply.github.com");
+  if .total_commits == (.commits | length)
+    and all(.commits[].commit; (.author.email | worker) and (.committer.email | worker or . == "noreply@github.com"))
+  then "worker" else "person" end')
+echo "$commit $tree $owner"

@@ -8,7 +8,7 @@ export here branch work
 trap 'rm -rf "$work"' EXIT
 
 sync() {
-  local name=$1 repo="umpty/$1" changes url tree known='' writer=''
+  local name=$1 repo="umpty/$1" changes url known commit theirs owner tree
   gh repo clone "$repo" "$work/$name" -- --quiet --depth 1 || return 1
   if [ ! -f "$work/$name/.github/template" ]; then
     return 0
@@ -20,25 +20,27 @@ sync() {
     echo "$name: up to date"
     return 0
   fi
-  git -C "$work/$name" switch --quiet --create "$branch" || return 1
-  git -C "$work/$name" add --all || return 1
-  if git -C "$work/$name" fetch --quiet --depth 1 origin "$branch" 2> /dev/null; then
-    known=$(git -C "$work/$name" rev-parse 'FETCH_HEAD^{tree}') || return 1
-    writer=$(git -C "$work/$name" log -1 --format=%ae FETCH_HEAD) || return 1
-  fi
-  tree=$(git -C "$work/$name" write-tree) || return 1
-  if [ -n "$known" ] && [ "$known" != "$tree" ] && [ "$writer" != "$(git -C "$work/$name" config user.email)" ]; then
+  known=$("$here/worker-branch" "$work/$name" "$repo" "$branch") || return 1
+  read -r commit theirs owner <<< "$known"
+  if [ "$owner" = person ]; then
     echo "$name: the sync branch has commits by somebody else and needs a person"
     return 0
-  elif [ -z "$changes" ]; then
-    gh pr close "$url" --repo "$repo" --delete-branch || return 1
-    echo "$name: up to date, closed the pull request that is no longer needed"
+  fi
+  if [ -z "$changes" ]; then
+    if [ -n "$commit" ]; then
+      git -C "$work/$name" push --quiet --force-with-lease="refs/heads/$branch:$commit" origin ":refs/heads/$branch" || return 1
+    fi
+    echo "$name: up to date, removed the sync branch that is no longer needed"
     return 0
-  elif [ "$known" = "$tree" ]; then
+  fi
+  git -C "$work/$name" switch --quiet --create "$branch" || return 1
+  git -C "$work/$name" add --all || return 1
+  tree=$(git -C "$work/$name" write-tree) || return 1
+  if [ "$theirs" = "$tree" ]; then
     echo "$name: pull request is up to date"
   else
     git -C "$work/$name" commit --quiet --message "Sync with the template" || return 1
-    git -C "$work/$name" push --quiet --force origin "$branch" || return 1
+    git -C "$work/$name" push --quiet --force-with-lease="refs/heads/$branch:$commit" origin "$branch" || return 1
   fi
   if [ -z "$url" ]; then
     url=$(gh pr create --repo "$repo" --head "$branch" --title "Sync with the template" \
