@@ -18,7 +18,7 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 - Vite builds the site, and its only output is static files. No framework. A warning of the build is an error.
 - biome also formats and lints CSS and HTML. It rejects a hex colour outside `src/tokens.css`, a class or a custom property that does not exist, a class nothing uses, and CSS that is not [Baseline widely available](https://web.dev/baseline).
 - html-validate checks the built pages: valid HTML, every internal link and `#` target exists and stays under the base path, the policy comes first and is strict (scripts only from the site itself or by hash, trusted types required), nothing is inline.
-- What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete.
+- What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete. The build fails when a package that ships has no license text: read it at the source and put it in `.github/notices/<name>.txt`, named as in [templates.md](templates.md#releaseyml).
 - `make dev` serves the site while working on it.
 - `make setup` downloads the three browsers. `BROWSERS=chromium` limits it on a slow connection, but `make test` needs all three.
 - `BUDGET` in `project.mk` is the size of the whole site in kilobytes, compressed and without source maps and `licenses.md`, 100 by default. `make lint` fails above it. A project with large assets raises it and gives the number in its brief and the reason in `CONTRIBUTING.md`.
