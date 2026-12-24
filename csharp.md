@@ -39,7 +39,7 @@ A library sets `IsAotCompatible`, so `make lint` reports code that would break i
 Off: IDE0058 (unused expression values) and CA1303 (literals as localized text). CA2007 applies to libraries only. Test projects drop CA1515 and CS1591, because xunit needs public test classes.
 
 - The null forgiving `!` appears only in tests that pass null on purpose. Elsewhere, check and throw.
-- A suppression is a `SuppressMessage` attribute with a `Justification`, on the smallest scope. No `#pragma warning disable`.
+- A suppression is a `SuppressMessage` attribute with a `Justification`, on the smallest scope. No `#pragma warning disable` and no `#nullable disable`. `make lint` refuses both, and a `SuppressMessage` without a `Justification` on the same line.
 - The entry point is an explicit `Program.Main`. Coverage does not count top level statements.
 - `unsafe` stays off. Native calls go through `LibraryImport`.
 
@@ -69,7 +69,7 @@ Off: IDE0058 (unused expression values) and CA1303 (literals as localized text).
 
 ## Async and concurrency
 
-- Async all the way down. No `.Result`, `.Wait()` or `GetAwaiter().GetResult()`, and no `async void`.
+- Async all the way down. No `.Result`, `.Wait()` or `GetAwaiter().GetResult()`, and no `async void`. `Microsoft.VisualStudio.Threading.Analyzers` enforces it: of its rules only VSTHRD002, VSTHRD100 and VSTHRD101 fail the build. The others are written for the main thread of Visual Studio, repeat a rule of the SDK or are a matter of taste.
 - Every async method takes a `CancellationToken` as its last parameter and passes it on.
 - Library code awaits with `ConfigureAwait(false)`. The analyzer enforces it.
 - I/O is awaited. Work that is bound by the processor uses `Parallel.ForEachAsync`, not a task per item.
@@ -100,7 +100,7 @@ The base class library first: `System.Text.Json` with source generation (seriali
 Every executable of the project as a self contained single file, in one archive per platform on the GitHub release: Linux, macOS and Windows, each for x86-64 and ARM64, named as in [templates.md](templates.md#releaseyml). A library without an executable ships no archive. Every project with `IsPackable` ships a NuGet package. All of it is built in one job on Linux, after the checks have run on Linux, macOS and Windows.
 
 - The Linux binaries need glibc and do not run on Alpine. A project that has to run there adds `linux-musl-x64` to `RuntimeIdentifiers`.
-- Native libraries are packed into the program and unpacked under `~/.net`, on Windows under `%TEMP%\.net`, on the first start.
+- Native libraries are packed into the program and unpacked on the first start: under `~/.net`, on Windows under `%TEMP%\.net`. The template has none. A program that has one, `Microsoft.Data.Sqlite` for example, does not start for a user without a home directory it can write to, such as `nobody` or a container with a read only file system: .NET ends it with exit code 159 before any code of the program runs. Whoever runs it that way sets `DOTNET_BUNDLE_EXTRACT_BASE_DIR` to a directory that user can write and that allows execution, and the README of such a program says so. The library stays inside the program: next to it, the installer and the formula would install it as a program, a second program with the same library would be refused, and an image that copies the program would miss it.
 - The macOS binaries carry an ad hoc signature only.
 - With `PUBLISH` set to `true` the packages go to nuget.org, and only the packages. That also needs the variable `NUGET_USER`: the name of the nuget.org account that made the trusted publishing policy. It is not a secret, but nuget.org refuses the request without it.
 
