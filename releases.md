@@ -36,7 +36,7 @@ Then set the repository variable `PUBLISH` to `true`. A registry that does not k
 
 ## Verifying a release
 
-Every release has a bill of materials, `<name>.cdx.json`, listing the exact dependencies it was built from. Artifacts of a public repository also carry a build attestation. Anybody can check one:
+Every release has a bill of materials, `<name>.cdx.json`, listing the exact dependencies that are in what it ships. What only runs during the build, such as a build script, a code generator or a test tool, is in the lockfile at the tag. Artifacts of a public repository also carry a build attestation. Anybody can check one:
 
 ```sh
 gh attestation verify <file> --repo umpty/<name>
