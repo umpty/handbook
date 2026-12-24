@@ -83,6 +83,21 @@ done
 if [ -f src/Version.php ]; then
   perl -pi -e "s/ CURRENT = '[^']*'/ CURRENT = '0.1.0'/" src/Version.php
 fi
+if [ -f Project.props ]; then
+  perl -pi -e 's/<Version>[^<]*</<Version>0.1.0</' Project.props
+fi
+if [ -f CMakeLists.txt ]; then
+  perl -pi -e 's/^  VERSION [0-9.]+$/  VERSION 0.1.0/' CMakeLists.txt
+fi
+if [ -f build.gradle.kts ]; then
+  perl -pi -e 's/^version = "[^"]*"/version = "0.1.0"/' build.gradle.kts
+fi
+if [ -f Package.swift ]; then
+  current=$(sed -nE 's/^    version: "([0-9][^"]*)".*/\1/p' Sources/*/Command.swift | head -n 1)
+  if [ -n "$current" ]; then
+    CURRENT=$current perl -pi -e 's/"\Q$ENV{CURRENT}\E(?=(\\n)?")/"0.1.0/' Sources/*/Command.swift Tests/*/CommandTests.swift
+  fi
+fi
 if [ -f package.json ]; then
   perl -pi -e 's/^  "version": "[^"]*"/  "version": "0.1.0"/' package.json
 fi

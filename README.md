@@ -53,7 +53,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap`, `resume-releases` and `outdated`, and one issue with what is left |
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |
 | `scripts/resume-releases` | Lists the releases that stopped. One that only lacked a free runner is run again when the login may do that, otherwise the command is in the list |
-| `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind |
+| `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind, except the language versions and GoogleTest, see [templates.md](templates.md#changing-the-standard) |
 | `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org` |

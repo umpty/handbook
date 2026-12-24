@@ -8,7 +8,7 @@ How a user gets from one version to the next. The promise is the same for every 
 |---|---|---|
 | Runs in the browser | Open the address | Nothing. A reload is the new version |
 | Command line tool or service, one binary | The [install](https://github.com/umpty/install) script, or `brew install umpty/tap/<name>` | The same command again, or `brew upgrade` |
-| Command line tool that needs a runtime on the machine | The command on the page of its language | The same |
+| Command line tool that needs a runtime on the machine | The install command in its README | The update command in its README |
 | Library | The registry of the language, or what its page names | The package manager of the user |
 | Application that runs from its source on a server | `git clone --branch release` | `git pull` |
 | Container | `docker compose up --detach` with the `compose.yaml` of the README | `docker compose pull && docker compose up --detach` |
@@ -30,7 +30,7 @@ A program does not update itself in the background and does not check for update
 - **Migrating twice is harmless.** An interrupted migration continues or starts over on the next start.
 - **Going back is honest.** The data records the oldest version that can still read it. An older program refuses to touch it and says which version is needed. For most programs that is the version that wrote it. A service keeps the previous release working, as [blueprints/service.md](blueprints/service.md#hard-parts) asks.
 - **Nothing of the user is mixed with the program.** Configuration, data, uploads, logs and secrets live outside the installation, so replacing it can never remove them. An application that runs from a clone keeps all of it in one directory that git ignores, `var/`, and nothing else in the clone is ever written, except dependencies that it installs, which git ignores too.
-- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version, before 1.0 in a minor one. In Python, TypeScript, PHP and Kotlin the pin comes from the template, so the first release after a sync that raises it is such a version. The user is told which version is needed: by the package manager in Python and TypeScript, by the start script in Kotlin, by the entry point in `php-app`, before it loads any other code.
+- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version, before 1.0 in a minor one. In Python, TypeScript, PHP and Kotlin the pin comes from the template, so the first release after a sync that raises it is such a version. The user is told which version is needed: by the package manager in Python and TypeScript, by Composer in `php`, by the start script in Kotlin on Linux and macOS (on Windows Java refuses with an error of its own), and by the entry point in `php-app`, before it loads any other code.
 - **Interfaces hold.** What scripts and other programs depend on changes only as [releases.md](releases.md#versions) allows.
 
 ## Applications that run from a clone

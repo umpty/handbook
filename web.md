@@ -21,7 +21,7 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 - What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete.
 - `make dev` serves the site while working on it.
 - `make setup` downloads the three browsers. `BROWSERS=chromium` limits it on a slow connection, but `make test` needs all three.
-- `BUDGET` in `project.mk` is the size of the whole site in kilobytes, compressed and without source maps and `licenses.md`, 100 by default. `make lint` fails above it. A project with large assets raises it and gives the number in its brief.
+- `BUDGET` in `project.mk` is the size of the whole site in kilobytes, compressed and without source maps and `licenses.md`, 100 by default. `make lint` fails above it. A project with large assets raises it and gives the number in its brief and the reason in `CONTRIBUTING.md`.
 
 ## Layout
 

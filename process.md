@@ -45,13 +45,13 @@ A change is done when all of these hold:
 - It was run for real, not only under test.
 - Documentation that describes the changed behaviour is updated in the same change.
 - Nothing is left behind: no debug output, no commented out code, no unused code, no unfinished stubs.
-- Anything knowingly left out is stated in the commit or pull request, not hidden.
+- Anything knowingly left out is stated in the pull request, not hidden.
 
 A release has a higher bar than a change. See [quality.md](quality.md).
 
 ## Never
 
-- Never weaken a check to make a change pass. No lowered thresholds, no skipped or deleted tests, no blanket ignores. The documented exceptions are the coverage floor in [testing.md](testing.md#coverage), `SCAN` in [go.md](go.md) and `BUDGET` in [web.md](web.md), each with its reason in `CONTRIBUTING.md`.
+- Never weaken a check to make a change pass. No lowered thresholds, no skipped or deleted tests, no blanket ignores. The exceptions are the coverage floor in [testing.md](testing.md#coverage) and those the page of the language names, such as `SCAN` in [go.md](go.md) and `BUDGET` in [web.md](web.md). The reason goes into `CONTRIBUTING.md`.
 - A single suppression is allowed when the tool is wrong. It goes on the exact line and carries the reason.
 - Never commit a secret, a credential, a private key or personal data. Not in code, not in tests, not in history.
 - Never commit code that does not run. No placeholders that pretend to work.
