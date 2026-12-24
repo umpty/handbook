@@ -43,8 +43,8 @@ All input from outside is hostile until parsed.
 - No session identifier or token in `localStorage` or `sessionStorage`.
 - A new identifier after sign in and after any change of privilege. An idle and an absolute timeout, enforced on the server. Sign out and a password change end the session on the server.
 - State never changes on GET. A state changing request from another site is refused: check `Sec-Fetch-Site`, fall back to `Origin`, or use the token of the framework. `SameSite` alone is not the defence.
-- Content Security Policy: `script-src` by nonce or hash with `'strict-dynamic'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. Add `require-trusted-types-for 'script'` where the code allows.
-- Every response sends `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off what is unused, and `Cross-Origin-Opener-Policy: same-origin`. Software that people host themselves leaves out `includeSubDomains`: the other names under their domain are not ours to decide on. No `X-XSS-Protection`, no `X-Powered-By`, no server version.
+- Content Security Policy: `script-src` by nonce or hash with `'strict-dynamic'`, or `'self'` where every script is a file of the site, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`. No `'unsafe-inline'`, no `'unsafe-eval'`. Add `require-trusted-types-for 'script'` where the code allows.
+- Every response sends `Strict-Transport-Security: max-age=63072000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` or stricter, a `Permissions-Policy` that turns off what is unused, and `Cross-Origin-Opener-Policy: same-origin`. Software that people host themselves leaves out `includeSubDomains`: the other names under their domain are not ours to decide on. No `X-XSS-Protection`, no `X-Powered-By`, no server version.
 - CORS allows named origins. Never `*` with credentials.
 - Sign in: passkeys or an identity provider before passwords of our own. Where passwords exist: at least 15 characters as the only factor, 8 with a second factor, at least 64 accepted, no composition rules, no forced rotation, checked against breached passwords (software that people host themselves carries a list of the most common ones, and sends nothing out), paste and password managers allowed. Attempts are rate limited. Answers do not reveal whether an account exists.
 - Authorization is checked on the server for every request and every object.
@@ -77,7 +77,7 @@ All input from outside is hostile until parsed.
 - Lockfiles are committed. Builds use them. A new release of a dependency is not used until it is seven days old, unless it fixes a vulnerability. See [dependencies.md](dependencies.md#versions).
 - npm install scripts do not run. Python installs wheels where they exist. Rust build scripts and proc macros run at build time and are reviewed when a dependency is added.
 - Actions are pinned to a commit. Workflows get a read only token and request more per job.
-- A release is built by a job with read access only. The job that can sign, release and publish runs no project code.
+- A release is built by a job with read access only. The jobs that can sign, release and publish run no project code. The `image` job builds the `Dockerfile`, whose `RUN` lines get no token.
 - Packages are published through trusted publishing from a protected environment, never with a stored token. Every release carries a bill of materials of its dependencies. Release artifacts of public repositories carry a build attestation, and a released version cannot be changed afterwards.
 
 ## Vulnerabilities

@@ -2,7 +2,7 @@
 
 ## README
 
-Every README has this shape, in this order:
+Every README of a project has this shape, in this order. The handbook, `.github` and `homebrew-tap` are no projects and only share the logo and the name:
 
 1. The logo, 72 pixels: `<img src=".github/logo.svg" width="72" height="72" alt="">`
 2. The name as the only top level heading.

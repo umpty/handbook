@@ -14,7 +14,7 @@
 | Unit | Core logic, in memory, fast | built in test runners |
 | Integration | The program through its real entry points: the binary, the HTTP interface, real files in a temporary directory | built in test runners |
 | Property | Parsers, encoders, data structures, anything with an invariant or a round trip | proptest, hypothesis, fast-check |
-| Fuzz | Anything that parses untrusted bytes | cargo-fuzz, `go test -fuzz`, atheris, libFuzzer |
+| Fuzz | Anything that parses untrusted bytes | cargo-fuzz, `go test -fuzz`, libFuzzer, and what the page of the language names |
 | End to end | A web interface in real browser engines | Playwright |
 | Accessibility | Every screen | axe-core, and a person with a screen reader |
 | Snapshot | Large structured output such as rendered text or generated files | insta |

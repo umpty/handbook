@@ -40,7 +40,7 @@ One endpoint that reads and writes real storage created by the first migration, 
 - **Failure of dependencies.** Decide per dependency what happens when it is slow or down. Retries have a limit, a backoff and are only for idempotent calls.
 - **Overload.** Queues and concurrency are bounded. Past the limit the service refuses quickly instead of slowing down for everyone.
 - **Storage.** Constraints live in the schema, not only in code. A change that spans statements is one transaction. The connection pool is bounded and every query has a timeout. Backups run on a schedule and a restore has been done.
-- **Migrations.** Schema changes are versioned files, applied by one step of the deploy, under a lock, before new code takes traffic. Every migration keeps the previous release working, so old and new code run side by side and a rollback needs no schema change. A breaking change is split over releases: add, backfill, switch, remove.
+- **Migrations.** Schema changes are versioned files, applied on start or by one step of the deploy, under a lock, before new code takes traffic. Every migration keeps the previous release working, so old and new code run side by side and a rollback needs no schema change. A breaking change is split over releases: add, backfill, switch, remove.
 - **Background work.** Jobs live in a durable queue, run at least once and are therefore idempotent. Failures retry with backoff and end in a dead letter list that someone reads. A write and the message about it commit together.
 - **Shutdown.** On a stop signal the service fails readiness, stops accepting, finishes what is in flight and exits within a bound shorter than the kill timeout of the platform.
 - **Health.** Two endpoints. Liveness says this process can make progress and checks nothing outside it. Readiness says it can take traffic and checks the dependencies it cannot serve without, with a short timeout. A failing dependency takes an instance out of rotation. It never restarts it.
@@ -65,6 +65,7 @@ ENTRYPOINT ["/usr/local/bin/<name>"]
 ```
 
 - Every image is pinned to a digest, also in `COPY --from`, in a mount and in a `# syntax=` line, and the last stage names a user that is not root, written out and not in a variable. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves. Dependabot reads only `FROM` lines: an image that is copied or mounted from gets its own line, `FROM <image>:<tag>@sha256:<digest> AS <name>`, and is used as `--from=<name>`. Leave out `# syntax=`, because nothing moves its digest.
+- The archives only exist in the release. To build the image before it, put the program, `LICENSE` and `NOTICES` into `image/linux/amd64/` or `image/linux/arm64/`, and list `/image/` in `.gitignore`.
 - A program linked against the C library needs `base-debian13` or `cc-debian13` instead of `static-debian13`.
 - The image runs with a read only file system and without capabilities. Everything it writes goes to one volume.
 - Secrets come from mounted files or the environment at runtime, never from the image.

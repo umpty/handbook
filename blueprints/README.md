@@ -1,6 +1,6 @@
 # Blueprints
 
-A blueprint is the known good shape for one kind of software: the stack, the components, the first slice, the parts that usually go wrong and what a finished one looks like. Start from the blueprint that fits, and record every deviation in `docs/architecture.md` with the reason.
+A blueprint is the known good shape for one kind of software: the stack, the components, the first slice, the parts that usually go wrong and what a finished one looks like. Start from the blueprint that fits, and record every deviation in `docs/brief.md` with the reason.
 
 | Blueprint | For |
 |---|---|

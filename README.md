@@ -48,7 +48,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/check-repo [--release] <directory>` | The repository checks of CI on your own machine: workflows, spelling, text, layout, secrets, and with `--release` whether the documents are filled in |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
-| `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, and lists the ones that need a person |
+| `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, except dependency updates in the four shared ones, and lists the ones that need a person |
 | `scripts/protect <name>` | Applies the settings and protections of a repository. Safe to run again |
 | `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap`, `resume-releases` and `outdated`, and one issue with what is left |
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |

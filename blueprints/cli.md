@@ -23,7 +23,7 @@ One command, one real input, one line of real output, one wrong input with its m
 ## Hard parts
 
 - **Streaming.** Process input as a stream. Do not load a file into memory unless the format requires it.
-- **Pipes.** Handle a closed stdout without a crash or a stack trace: stop quietly. In Rust write through a locked handle and treat a broken pipe as the end of output, because `println!` panics on it. In Python catch `BrokenPipeError` at the entry point and point stdout at the null device before exit. Do not emit partial lines. Flush before exit.
+- **Pipes.** Handle a closed stdout without a crash or a stack trace: stop quietly. In Rust write through a locked handle and treat a broken pipe as the end of output, because `println!` panics on it. In Python do what `cli.py` of the template does: it also knows the error of Windows, and points stdout at the null device before exit. Do not emit partial lines. Flush before exit.
 - **Signals.** Ctrl-C and a termination signal stop quickly, leave no half written files and exit with 128 plus the signal number. Write to a temporary file in the same directory, sync, rename.
 - **Windows.** Paths, line endings, terminals and file locking differ. Test there if it is supported.
 - **Large input.** Decide the complexity up front and test with input a hundred times larger than expected.

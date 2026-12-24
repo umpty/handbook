@@ -28,7 +28,7 @@ Configuration files carry no comments.
 A project does not edit the paths in `.github/managed`. `scripts/sync-project` overwrites them with the current template, and removes a managed path that the template dropped.
 
 - Settings that define the standard live in a managed file wherever the tool accepts one: lint, type check and test configuration, the toolchain pin, the workflows, the `Makefile`.
-- The manifest, the lockfile, the sample code, `README.md` and `CONTRIBUTING.md` belong to the project and are never managed.
+- The manifest, the lockfile (except those of `build-logic` in Kotlin), the sample code, `README.md` and `CONTRIBUTING.md` belong to the project and are never managed.
 - A project that must change a managed path lists it in `.github/unmanaged`, one path per line, and gives the reason in `CONTRIBUTING.md`. The sync skips it.
 - Project specific make targets and variables go in `project.mk`, which the `Makefile` includes last.
 - `.github/template` in a project names the stack it came from. `scripts/new-project` writes it.
@@ -38,7 +38,7 @@ A project does not edit the paths in `.github/managed`. `scripts/sync-project` o
 
 ## Two stacks in one repository
 
-The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template with its own `Makefile` and without `.github/`, except the license files in there that the `Makefile` uses. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
+The root holds the main stack and is the one that is synced. The second part lives in its own directory, copied from its template with its own `Makefile` and without `.github/`, except the files in there that it uses: those for licenses, and in `web` the logo. The project then takes over `ci.yml`, `release.yml` and `.github/dependabot.yml`:
 
 - `ci.yml` calls the workflow of the second stack with `directory` set, as one more job that `gate` needs.
 - `release.yml` calls it the same way before the build.
@@ -56,7 +56,7 @@ The root holds the main stack and is the one that is synced. The second part liv
 | `make audit` | Fails on a known vulnerability in a dependency, and on a runtime dependency whose license is not on the list in [dependencies.md](dependencies.md#licenses). Where the bill of materials holds licenses, `.github/licenses.jq` of `template-ts` checks it |
 | `make lock` | Brings the lockfile in line with the manifest. Never upgrades a dependency that is already locked |
 | `make build` | Builds what a release ships, into the place the release workflow reads |
-| `make sbom` | Writes a CycloneDX bill of materials of the locked runtime dependencies, as `<name>.cdx.json`, next to what `make build` produced |
+| `make sbom` | Writes a CycloneDX bill of materials of the locked runtime dependencies, as `<name>.cdx.json`, where the release reads it |
 | `make notices` | Writes `NOTICES`: the name, version, license and full texts of everything of others inside the shipped program. Only in the stacks that ship a program: Rust, Go, C++, C#, Swift, Kotlin |
 | `make check` | `lint`, `test`, `audit` |
 
@@ -86,7 +86,7 @@ Third party actions are pinned to a commit with the version as a trailing commen
 
 ## ci.yml
 
-Runs on pushes to `main`, on pull requests and weekly. Three jobs:
+Runs on pushes to `main`, on pull requests and weekly. Three jobs, and `deploy` as a fourth in `web`:
 
 - `repo` calls `repo.yml`: secret scan, lint and audit of the workflows, spelling, text rules, layout.
 - `check` calls the language workflow on every system in `.github/platforms`. macOS runners are few and shared by the whole organization, so they are left out on a push to `main`, in the sync and in the updates of Dependabot. Pull requests by people, the weekly run and every release use them. When GitHub has none free, the job is cancelled: `gh run rerun <id> --failed`. A private repository uses Linux only, because the others cost money there, and meets the rest at the release.
@@ -101,7 +101,7 @@ Runs on every push to `main` and does nothing unless the title of the merged com
 Runs for a `v*` tag, started by `tag.yml` or by a tag pushed by hand.
 
 1. `repo` with `release: true` and `check` run again. The repository check then also fails on unfilled documents and on the organization logo.
-2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` (Rust: `cargo build` per target) and `make sbom` and uploads the result as an artifact. In a stack without a version in the manifest, the tag is the version and the build stamps it into the program.
+2. `build` has read access only. It fails unless it runs for a tag, the tagged commit is on `main` and the tag matches the version in the manifest, runs `make build` (Rust: `cargo build` per target) and `make sbom` and uploads the result as an artifact. In Go and `php` the tag is the version and the build stamps it into the program. Swift and `php-app` keep the version in a source file, and the build refuses another one.
 3. `release` runs no project code. It downloads the artifact, writes `checksums.txt`, attaches a build attestation when the repository is public, and creates the GitHub release with generated notes and all files in one step. A version with anything after the third number becomes a prerelease. For any other version it moves the `release` branch to the tag.
 4. `publish` runs only when the repository variable `PUBLISH` is `true`, in the `release` environment, with an identity token and nothing else. It publishes the artifact that was released through trusted publishing. crates.io takes no built artifact, so Rust checks out the tag there and packages it without running it.
 
@@ -123,5 +123,5 @@ Every such archive holds `NOTICES` next to `LICENSE`. `make notices` writes it i
 
 1. Change the handbook, the shared workflow and every template together. A template and its language page never disagree.
 2. A new requirement reaches existing projects through `scripts/sync-all`, which opens a pull request in every project that is behind. `repo.yml` starts enforcing it only after the projects are synced, because a change to a shared workflow reaches every repository at its next run.
-3. The versions that no update service moves, such as tools with a checksum in a `Makefile`, are compared every night by `scripts/outdated`. What is behind a release of at least seven days old ends up in the issue `Needs a person`, and is moved by hand in the template.
-4. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, the nightly worker leaves dependency updates in them to a person, and a change to a shared workflow goes through a pull request and is run against one template before it is merged: a branch of the template points `uses:` at the branch of the change.
+3. The versions that no update service moves, such as tools with a checksum in a `Makefile`, are compared every night by `scripts/outdated`. What is behind a release of at least seven days old ends up in the issue `Needs a person`, and is moved by hand in the template. The version of the language itself (Python, Node, PHP, Java) and GoogleTest are not compared: somebody looks at them when a new line comes out, because the tools have to support it first.
+4. `.github`, `handbook`, `install` and `homebrew-tap` reach every project or every user at once. Only the owner merges there, except the formulas that the nightly worker writes into `homebrew-tap`. The worker leaves dependency updates in them to a person, and a change to a shared workflow goes through a pull request and is run against one template before it is merged: a branch of the template points `uses:` at the branch of the change.

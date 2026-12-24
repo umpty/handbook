@@ -35,7 +35,7 @@ Everything above, plus:
 
 - **A workspace.** The repository is split into components with one direction of dependency. In Rust this is a Cargo workspace under `crates/`. Typical cut: a core with no I/O, an engine, a storage layer, the user interface, and a thin binary that wires them together.
 - **`docs/roadmap.md`.** Milestones in order. Each milestone is a usable program, states what it adds, and states what it leaves out.
-- **`docs/decisions/`.** One file per decision that is expensive to reverse, named `0001-short-title.md`: context, decision, consequences. Decisions are added, not edited. A reversal is a new file.
+- **`docs/decisions/`.** One file per decision that is expensive to reverse, named `0001-short-title.md`: context, decision, consequences. Decisions are added, not edited. A reversal is a new file, and only the status line of the old one changes, to name it.
 - **Budgets.** Startup time, frame time, audio latency, memory and binary size have numbers in `docs/architecture.md` and benchmarks that hold them. See [testing.md](testing.md#benchmarks).
 - **Versioned formats.** Every file the product writes carries a format version. Old versions keep loading. A migration has tests with real old files.
 - **Crash safety.** User data is written atomically: write to a temporary file, sync, rename. A crash never corrupts a saved project.
