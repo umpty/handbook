@@ -44,7 +44,7 @@ gh attestation verify <file> --repo umpty/<name>
 
 ## A bad release
 
-A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. A container image has tags of its own: log in to `ghcr.io` with a token that may write packages, then `docker buildx imagetools create --tag ghcr.io/umpty/<name>:latest ghcr.io/umpty/<name>:<previous without the v>`, and the same for the minor version when both share it. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
+A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day, or a night later when its check on macOS got no free runner. A container image has tags of its own: log in to `ghcr.io` with a token that may write packages, then `docker buildx imagetools create --tag ghcr.io/umpty/<name>:latest ghcr.io/umpty/<name>:<previous without the v>`, and the same for the minor version when both share it. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
 
 ## In public from the start
 
