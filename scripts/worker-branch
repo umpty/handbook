@@ -16,11 +16,9 @@ commit=${refs%%[[:space:]]*}
 git fetch --quiet --depth 1 origin "$commit"
 tree=$(git rev-parse "$commit^{tree}")
 
-me=$(git config user.email)
-export me
 # shellcheck disable=SC2016 # jq expands these, not the shell
 owner=$(gh api "repos/$repo/compare/main...$commit" --jq '
-  def worker: . == env.me or endswith("+umpty-bot[bot]@users.noreply.github.com");
+  def worker: endswith("+umpty-bot[bot]@users.noreply.github.com");
   if .total_commits == (.commits | length)
     and all(.commits[].commit; (.author.email | worker) and (.committer.email | worker or . == "noreply@github.com"))
   then "worker" else "person" end')

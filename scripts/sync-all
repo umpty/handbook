@@ -23,7 +23,7 @@ sync() {
   known=$("$here/worker-branch" "$work/$name" "$repo" "$branch") || return 1
   read -r commit theirs owner <<< "$known"
   if [ "$owner" = person ]; then
-    echo "$name: the sync branch has commits by somebody else and needs a person"
+    echo "$name: the sync branch has commits that the worker did not make and needs a person"
     return 0
   fi
   if [ -z "$changes" ]; then
