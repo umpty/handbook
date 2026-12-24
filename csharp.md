@@ -41,7 +41,9 @@ Off: IDE0058 (unused expression values) and CA1303 (literals as localized text).
 - The null forgiving `!` appears only in tests that pass null on purpose. Elsewhere, check and throw.
 - A suppression is a `SuppressMessage` attribute with a `Justification`, on the smallest scope. No `#pragma warning disable` and no `#nullable disable`. `make lint` refuses both, and a `SuppressMessage` without a `Justification` on the same line.
 - The entry point is an explicit `Program.Main`. Coverage does not count top level statements.
-- `unsafe` stays off. Native calls go through `LibraryImport`.
+- No `unsafe` in the code of the project: `make lint` refuses the keyword. Native calls go through `LibraryImport`. A project that has one sets `AllowUnsafeBlocks`, because the code that `LibraryImport` generates needs it.
+
+`make lint` asks MSBuild for `Nullable`, `EnableNETAnalyzers`, `AnalysisLevel`, `EnforceCodeStyleInBuild`, `CheckForOverflowUnderflow` and `TreatWarningsAsErrors` of every project, as the Release build sees them, and fails when one differs from what `Directory.Build.props` sets. Test projects are no exception. It also refuses `WarningLevel` and `CodeAnalysisRuleSet` in a project file.
 
 ## Layout
 
