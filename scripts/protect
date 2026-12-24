@@ -46,8 +46,9 @@ case "$stack" in
 esac
 if [ -n "$language" ]; then
   scanned=$(gh api "repos/$repo/code-scanning/default-setup" --jq '.languages | join(", ")') || scanned=
-  if [[ ", $scanned," != *", $language,"* ]]; then
-    echo "protect: code scanning of $repo reads ${scanned:-nothing}, not $language" >&2
+  # The list is empty while GitHub still looks for the languages of a new repository.
+  if [ -n "$scanned" ] && [[ ", $scanned," != *", $language,"* ]]; then
+    echo "protect: code scanning of $repo reads $scanned, not $language" >&2
   fi
 fi
 
