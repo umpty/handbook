@@ -20,6 +20,8 @@ The template sets these in `.golangci.yml`, and any finding fails `make lint`:
 - No `TODO` comments
 - `//nolint` only with the linter named and a reason
 
+`make lint` fails when a package that a command imports has cgo code for a platform in `PLATFORMS`: the release is built without cgo, and such a package then ships a stub or loses a function. A package that works without cgo is named in `WITHOUT_CGO` in `project.mk`, after a build with `CGO_ENABLED=0` ran what uses it, as in `WITHOUT_CGO := github.com/prometheus/client_golang/prometheus`. What it loses goes into `CONTRIBUTING.md`.
+
 Vet and the linters run once for Linux, macOS and Windows each, so a file for another system is checked too. The systems follow from `PLATFORMS` in the `Makefile`, which a project can set in `project.mk`.
 
 `gosec` G204 is off in test files, because they run the built binary.
