@@ -70,6 +70,7 @@ digest() {
 }
 
 digest template-rust tonistiigi/binfmt latest
+digest template-rust moby/buildkit buildx-stable-1
 digest template-cpp library/ubuntu 22.04
 
 image() {

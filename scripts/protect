@@ -19,7 +19,6 @@ gh api -X PUT "repos/$repo/vulnerability-alerts"
 gh api -X PUT "repos/$repo/automated-security-fixes"
 
 visibility=$(gh api "repos/$repo" --jq .visibility)
-template=$(gh api "repos/$repo" --jq .is_template)
 if [ "$visibility" != public ]; then
   echo "protect: $repo is private, so the rules that need a public repository were skipped" >&2
   exit 0
@@ -36,10 +35,23 @@ gh api -X PATCH "repos/$repo" --silent --input - <<'JSON'
 JSON
 gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=configured ||
   echo "protect: code scanning has no default setup for $repo" >&2
-
-if [ "$template" != true ]; then
-  gh api -X PUT "repos/$repo/immutable-releases" --silent
+stack=$(gh api "repos/$repo/contents/.github/template" -H 'Accept: application/vnd.github.raw' 2> /dev/null) || stack=${1#template-}
+case "$stack" in
+  rust | python | go | swift | csharp) language=$stack ;;
+  ts | web) language=javascript-typescript ;;
+  cpp) language=c-cpp ;;
+  kotlin) language=java-kotlin ;;
+  php | php-app) language=php ;;
+  *) language= ;;
+esac
+if [ -n "$language" ]; then
+  scanned=$(gh api "repos/$repo/code-scanning/default-setup" --jq '.languages | join(", ")') || scanned=
+  if [[ ", $scanned," != *", $language,"* ]]; then
+    echo "protect: code scanning of $repo reads ${scanned:-nothing}, not $language" >&2
+  fi
 fi
+
+gh api -X PUT "repos/$repo/immutable-releases" --silent
 
 gh api -X PUT "repos/$repo/environments/release" --silent --input - <<'JSON'
 { "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }

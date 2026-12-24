@@ -73,6 +73,7 @@ class $class < Formula
 
   def install
     bin.install Dir["*"].select { |file| File.file?(file) && File.executable?(file) }
+    prefix.install "NOTICES" if File.exist?("NOTICES")
   end
 
   test do

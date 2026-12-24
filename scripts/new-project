@@ -64,16 +64,23 @@ case "$PWD/" in
 esac
 
 gh repo clone "umpty/template-$stack" "$name" -- --quiet --depth 1
+cause="git could not commit the copy of template-$stack"
+stopped() {
+  echo "new-project: $cause. Nothing was created on GitHub. Fix the cause, delete the directory $name and run this again" >&2
+}
+trap stopped ERR
 cd "$name"
 rm -rf .git
 git init --quiet --initial-branch main
 git add --all
 git commit --quiet --message "Initial commit"
 
+cause="the copy could not be renamed and locked. make lock needs the tools of $stack on the PATH"
 "$here/rename-project" . "$name" "$description"
 if [ "$stack-$size" = rust-product ]; then
   "$here/split-rust" .
 fi
+cause="the documents of the project could not be written"
 perl -0pi -e 's/^(# .*\n\n.*\n)/$1\nNot released yet.\n/m' README.md
 
 printf '%s\n' "$stack" > .github/template
@@ -88,16 +95,19 @@ if [ "$size" = product ]; then
   cp "$skeleton/decision.md" docs/decisions/0001-record-decisions.md
 fi
 
-if ! (make setup && make fmt && make check); then
-  fail "the renamed project does not pass make check. Nothing was created on GitHub. Fix the cause or delete $name and choose another name"
-fi
+cause="the renamed project does not pass make setup, make fmt and make check"
+make setup
+make fmt
+make check
 
+cause="git could not commit the renamed project"
 git add --all
 git commit --quiet --amend --message "Initial commit"
 
 unfinished() {
   echo "new-project: stopped halfway. Go on in $name with: gh auth setup-git && git push --set-upstream origin main && $here/protect $name" >&2
 }
+cause="gh could not create $repo"
 gh repo create "$repo" "--$visibility" --description "${description%.}" --source .
 trap unfinished ERR
 git -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet --set-upstream origin main
