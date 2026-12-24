@@ -14,7 +14,7 @@ Semantic versioning. The public interface is what a user can depend on: the expo
 
 1. The bar in [quality.md](quality.md) is met and its review passes are done.
 2. Open a pull request titled `Release vX.Y.Z`. The first release is `0.1.0`, the version `new-project` sets. For every later one the pull request sets the version in the manifest and runs `make lock`. A Swift program sets it in its `Command.swift`. A `php-app` project sets it in `src/Version.php`. Where the tag alone is the version (Go, `php`, a Swift library) nothing needs to change: the pull request updates what the README says about the version, or is an empty commit. The first one also removes `Not released yet.` from the README, and the release check refuses to go on while it is there.
-3. Merge it. The rest happens by itself: the merge is tagged, everything is checked again, built, released and, where that applies, published.
+3. Merge it. The rest happens by itself: the merge is tagged, checked again (on macOS the pull request already did), built, released and, where that applies, published.
 4. Install with the command in the README on a machine that never built the project, and run it. Update an older installation the same way. See [updates.md](updates.md#proof).
 
 The workflows are described in [templates.md](templates.md#releaseyml). The page of each language says which artifacts it ships.
