@@ -20,12 +20,11 @@ formulas() {
   if git diff --cached --quiet; then
     return 0
   fi
-  if git fetch --quiet --depth 1 origin update-formulas 2> /dev/null &&
-    [ "$(git write-tree)" = "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
-    return 0
+  if ! git fetch --quiet --depth 1 origin update-formulas 2> /dev/null ||
+    [ "$(git write-tree)" != "$(git rev-parse 'FETCH_HEAD^{tree}')" ]; then
+    git commit --quiet --message "Update formulas" || return 1
+    git push --quiet --force origin update-formulas || return 1
   fi
-  git commit --quiet --message "Update formulas" || return 1
-  git push --quiet --force origin update-formulas || return 1
   if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number,isCrossRepository \
     --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')" ]; then
     gh pr create --repo umpty/homebrew-tap --head update-formulas --title "Update formulas" \

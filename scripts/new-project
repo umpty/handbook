@@ -96,11 +96,11 @@ git add --all
 git commit --quiet --amend --message "Initial commit"
 
 unfinished() {
-  echo "new-project: stopped halfway. Go on in $name with: git push --set-upstream origin main && $here/protect $name" >&2
+  echo "new-project: stopped halfway. Go on in $name with: gh auth setup-git && git push --set-upstream origin main && $here/protect $name" >&2
 }
 gh repo create "$repo" "--$visibility" --description "${description%.}" --source .
 trap unfinished ERR
-git push --quiet --set-upstream origin main
+git -c credential.helper= -c credential.helper='!gh auth git-credential' push --quiet --set-upstream origin main
 "$here/protect" "$name"
 
 echo "https://github.com/$repo"

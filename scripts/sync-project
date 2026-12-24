@@ -55,11 +55,17 @@ while IFS= read -r path || [ -n "$path" ]; do
   cp -p "$fresh/template/$path" "$path"
 done < "$fresh/template/.github/managed"
 
-while IFS= read -r line || [ -n "$line" ]; do
-  if ! grep -qxF -- "$line" .gitignore; then
-    echo "$line" >> .gitignore
+if ! owned .gitignore; then
+  touch .gitignore
+  if [ -n "$(tail -c 1 .gitignore)" ]; then
+    echo >> .gitignore
   fi
-done < "$fresh/template/.gitignore"
+  while IFS= read -r line || [ -n "$line" ]; do
+    if ! grep -qxF -- "$line" .gitignore; then
+      echo "$line" >> .gitignore
+    fi
+  done < "$fresh/template/.gitignore"
+fi
 
 if [ "$stack" = kotlin ] && [ -n "$(git status --porcelain -- build-logic gradle/wrapper)" ]; then
   echo "sync-project: run make lock and commit what it changes" >&2
