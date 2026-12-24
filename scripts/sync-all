@@ -4,11 +4,12 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 branch=sync-template
 work=$(mktemp -d)
+export here branch work
 trap 'rm -rf "$work"' EXIT
 
 sync() {
   local name=$1 repo="umpty/$1" changes url
-  gh repo clone "$repo" "$work/$name" -- --quiet || return 1
+  gh repo clone "$repo" "$work/$name" -- --quiet --depth 1 || return 1
   if [ ! -f "$work/$name/.github/template" ]; then
     return 0
   fi
@@ -34,13 +35,17 @@ sync() {
   echo "$name: $url"
 }
 
-failed=0
-repos=$(gh repo list umpty --no-archived --limit 1000 --json name,isTemplate --jq '.[] | select(.isTemplate | not) | .name')
-for name in $repos; do
-  if ! sync "$name"; then
-    echo "$name: failed"
-    failed=1
+run() {
+  local status=0
+  if ! sync "$1"; then
+    echo "$1: failed"
+    status=1
   fi
-  rm -rf "${work:?}/$name"
-done
-exit "$failed"
+  rm -rf "${work:?}/$1"
+  return "$status"
+}
+export -f sync run
+
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name,isTemplate --jq '.[] | select(.isTemplate | not) | .name')
+# shellcheck disable=SC2016 # the inner shell expands it
+xargs -P 4 -I {} bash -c 'run "$1"' run {} <<< "$repos"

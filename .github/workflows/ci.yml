@@ -21,6 +21,18 @@ jobs:
         with:
           persist-credentials: false
       - run: shellcheck scripts/*
+      - run: |
+          gh api repos/umpty/.github/contents/.github/workflows/repo.yml -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/repo.yml"
+          status=0
+          while IFS= read -r line; do
+            if ! grep -qF -- "  $line" "$RUNNER_TEMP/repo.yml"; then
+              echo "::error::the release check of umpty/.github does not know this text of the skeleton: $line"
+              status=1
+            fi
+          done < <(grep -hvE '^(#|\||$|Out of scope:)' skeleton/brief.md skeleton/architecture.md)
+          exit "$status"
+        env:
+          GH_TOKEN: ${{ github.token }}
   gate:
     if: ${{ always() }}
     needs: [repo, scripts]
