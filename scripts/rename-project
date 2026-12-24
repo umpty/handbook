@@ -76,5 +76,8 @@ perl -0pi -e '
 ' .github/dependabot.yml
 
 if [ "$lock" = true ]; then
+  if [ -f global.json ]; then
+    make setup
+  fi
   make lock
 fi

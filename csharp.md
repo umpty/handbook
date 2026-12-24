@@ -17,7 +17,7 @@ Signature checks on packages stay at the default of the SDK: on for Linux and Wi
 - NuGet audit checks direct and transitive packages at every severity. A finding is a warning in every restore and an error in `make audit`.
 - `make audit` then checks the license of every package that ships, against the list in [dependencies.md](dependencies.md#licenses). It needs `jq`. Packages used only to build or test are left out, which is why a test project sets `IsTestProject`.
 - NuGet knows the license of a package only when its author wrote an SPDX expression. A package with a license file, an old license address or nothing at all fails, and so does one that offers a choice when one of the choices is not on the list.
-- Read the license of such a package, then record it in `.github/licenses.json` under the exact version. An update of the package asks for a new look:
+- Read the license of such a package, then record it in `.github/licenses.json` under the exact version. An update of the package asks for a new look. The recorded license is checked against the same list, and an entry that is not needed fails:
   ```json
   {"SQLite@3.53.4": "blessing"}
   ```
@@ -100,6 +100,7 @@ The base class library first: `System.Text.Json` with source generation (seriali
 Every executable of the project as a self contained single file, in one archive per platform on the GitHub release: Linux, macOS and Windows, each for x86-64 and ARM64, named as in [templates.md](templates.md#releaseyml). A library without an executable ships no archive. Every project with `IsPackable` ships a NuGet package. All of it is built in one job on Linux, after the checks have run on Linux, macOS and Windows.
 
 - The Linux binaries need glibc and do not run on Alpine. A project that has to run there adds `linux-musl-x64` to `RuntimeIdentifiers`.
+- Native libraries are packed into the program and unpacked under `~/.net`, on Windows under `%TEMP%\.net`, on the first start.
 - The macOS binaries carry an ad hoc signature only.
 - With `PUBLISH` set to `true` the packages go to nuget.org, and only the packages. That also needs the variable `NUGET_USER`: the name of the nuget.org account that made the trusted publishing policy. It is not a secret, but nuget.org refuses the request without it.
 

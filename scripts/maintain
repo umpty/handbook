@@ -36,10 +36,11 @@ formulas() {
 "$here/merge-updates" > "$work/merge" || echo "merge-updates failed" >> "$work/merge"
 "$here/sync-all" > "$work/sync" || echo "sync-all failed" >> "$work/sync"
 (formulas) || echo "update-tap failed" >> "$work/sync"
+"$here/resume-releases" > "$work/releases" || echo "resume-releases failed" >> "$work/releases"
 "$here/outdated" > "$work/pins" || echo "outdated failed" >> "$work/pins"
-cat "$work/merge" "$work/sync" "$work/pins"
+cat "$work/merge" "$work/sync" "$work/releases" "$work/pins"
 
-cat "$work/merge" "$work/sync" "$work/pins" |
+cat "$work/merge" "$work/sync" "$work/releases" "$work/pins" |
   grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/open" || true
 
 number=$(gh issue list --repo umpty/.github --state open --author "$author" --limit 1000 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
@@ -53,6 +54,6 @@ elif [ -n "$number" ]; then
   gh issue close "$number" --repo umpty/.github
 fi
 
-if grep -q 'failed$' "$work/merge" "$work/sync" "$work/pins"; then
+if grep -q 'failed$' "$work/merge" "$work/sync" "$work/releases" "$work/pins"; then
   exit 1
 fi

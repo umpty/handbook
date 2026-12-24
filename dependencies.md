@@ -16,7 +16,7 @@ Small helpers are written, not imported. Large, hard problems (cryptography, com
 
 | Allowed | Not allowed in an MIT project |
 |---|---|
-| MIT, MIT-0, Apache-2.0 (also with the LLVM or the Swift exception), BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, BlueOak-1.0.0, CC0-1.0, Unicode-3.0, PSF-2.0, MPL-2.0, and CDLA-Permissive-2.0 and CC-BY-4.0 for data | GPL, AGPL, LGPL, SSPL, any source available or non commercial license, anything without a license |
+| MIT, MIT-0, Apache-2.0 (also with the LLVM or the Swift exception), BSD-2-Clause, BSD-3-Clause, ISC, Zlib, 0BSD, BSL-1.0, BlueOak-1.0.0, blessing, CC0-1.0, Unicode-3.0, PSF-2.0, MPL-2.0, and CDLA-Permissive-2.0 and CC-BY-4.0 for data | GPL, AGPL, LGPL, SSPL, any source available or non commercial license, anything without a license |
 
 - `make audit` enforces the list for what ships to users, in every language. Where the package manager does not know the license, a person reads it once and records it, and the audit guards the record. See the page of the language.
 - A dependency offered under a choice of licenses is fine when one of them is on the list.

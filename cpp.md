@@ -15,7 +15,7 @@
 - GCC 15 builds the `release` preset from source, and `cmake/strict.cmake` has a warning set for it. CI does not run it.
 - `release` and `release-msvc` do not turn warnings into errors, so a newer compiler never breaks a build from source.
 - `make setup` installs LLVM 22 through apt or Homebrew and downloads `osv-scanner` into `build/tools` at the version and checksum pinned in the `Makefile`.
-- A system library goes into `PACKAGES` in `project.mk`, as the name of its apt package. `make setup` installs it on a laptop, in CI and in the release build, so the name has to exist in Ubuntu 26.04 and in 22.04.
+- A system library goes into `PACKAGES` in `project.mk`, as the name of its apt package. `make setup` installs it on Linux, on a laptop, in CI and in the release build, so the name has to exist in Ubuntu 26.04 and in 22.04. On macOS and Windows a system library has to come with Xcode or the Windows SDK.
 
 ## Lints
 

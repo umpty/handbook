@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+since=$(perl -MPOSIX=strftime -e 'print strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time - 14 * 86400))')
+failed=0
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
+for name in $repos; do
+  repo="umpty/$name"
+  if ! gh api "repos/$repo/contents/.github/workflows/release.yml" --silent 2> /dev/null; then
+    continue
+  fi
+  if ! run=$(gh run list --repo "$repo" --workflow release.yml --limit 1 --json databaseId,conclusion,createdAt,headBranch \
+    --jq ".[] | select(.conclusion == \"failure\" or .conclusion == \"cancelled\") | select(.createdAt > \"$since\") | \"\(.databaseId) \(.headBranch)\""); then
+    echo "$name: reading the releases failed"
+    failed=1
+    continue
+  fi
+  if [ -z "$run" ]; then
+    continue
+  fi
+  read -r id tag <<< "$run"
+  broken=$(gh run view "$id" --repo "$repo" --json jobs --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(", ")') || broken=unknown
+  if [ -n "$broken" ]; then
+    echo "$name: the release $tag failed in $broken and needs a person"
+  elif gh run rerun "$id" --repo "$repo" --failed 2> /dev/null; then
+    echo "$name: the release $tag goes on, it had no runner"
+  else
+    echo "$name: the release $tag had no runner and needs a person: gh run rerun $id --failed --repo $repo"
+  fi
+done
+exit "$failed"

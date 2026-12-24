@@ -42,6 +42,7 @@ A package is named for what it provides, in one lowercase word. No `util`, `comm
 - A package exports sentinel errors or error types for the cases a caller handles.
 - Every returned error is checked, also from `Close` and from writes.
 - `panic` is for bugs. `os.Exit` and `log.Fatal` appear only in `main`.
+- Tests that start the built program start one at a time, through `run` in the sample. Every copy writes its coverage to the same file, and on Windows two at once fail.
 - On Unix, Go ends a program that writes to a closed stdout with SIGPIPE, which is what a shell expects. On Windows the write returns an error, and `closedPipe` in the template turns it into a quiet end.
 - The `flag` package exits by itself and writes help to stderr. Use a `FlagSet` with `ContinueOnError`, as the template does, to get the streams and exit codes of [interface.md](interface.md#command-line).
 
