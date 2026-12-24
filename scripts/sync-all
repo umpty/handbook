@@ -61,5 +61,4 @@ run() {
 export -f sync run
 
 repos=$(gh repo list umpty --no-archived --limit 1000 --json name,isTemplate --jq '.[] | select(.isTemplate | not) | .name')
-# shellcheck disable=SC2016 # the inner shell expands it
-xargs -P 4 -I {} bash -c 'run "$1"' run {} <<< "$repos"
+"$here/each-project" sync-all run <<< "$repos"

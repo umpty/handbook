@@ -48,13 +48,15 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/check-repo [--release] <directory>` | The repository checks of CI on your own machine: workflows, spelling, text, layout, secrets, and with `--release` whether the documents are filled in |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
-| `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, except dependency updates in the four shared ones, and lists the ones that need a person |
+| `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, except dependency updates in the four shared ones, and lists the ones that need a person. A pull request of the worker whose checks only lacked a free runner gets them run again, once a night |
 | `scripts/protect <name>` | Applies the settings and protections of a repository, and says so when code scanning does not read the language of the stack. Safe to run again |
-| `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap`, `resume-releases` and `outdated`, and one issue with what is left |
+| `scripts/maintain` | What the nightly worker runs: `merge-updates`, `sync-all`, `update-tap`, `resume-releases` and `outdated`, and one issue with what is left. After fifty minutes it starts no further project, so that the issue is still written, and the issue says how many were not reached |
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |
 | `scripts/resume-releases` | Lists the releases that stopped, and the projects whose releases the login may not read. A release that only lacked a free runner is run again when the login may do that, otherwise the command is in the list |
 | `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind, except the language versions and GoogleTest, see [templates.md](templates.md#changing-the-standard) |
 | `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
+| `scripts/each-project <script> <function>` | Runs a function of a script for every project on standard input, four at a time, and prints the results in the order of the list. Used by `merge-updates`, `sync-all`, `update-tap` and `resume-releases` |
+| `scripts/lacked-runner <repository> <run>` | Tells whether a run stopped only because no runner was free. Used by `merge-updates` and `resume-releases` |
 | `scripts/worker-branch <directory> <repository> <branch>` | Looks up a branch of the worker and tells whether a person has commits on it. Used by `sync-all` and `maintain`, which then leave it alone |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy [--check]` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org`. With `--check` it changes nothing: it prints each setting that differs from the organization and each one the token cannot read, and exits 1 on a difference |

@@ -5,6 +5,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 title="Needs a person"
+# the job and its token end after an hour: at this time no project is started anymore, so that the issue still gets written
+export UMPTY_DEADLINE=${UMPTY_DEADLINE:-$(($(date +%s) + 3000))}
 if [ -n "${UMPTY_BOT:-}" ]; then
   author="${UMPTY_BOT}[bot]"
 else
@@ -48,7 +50,7 @@ formulas() {
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins"
 
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins" |
-  grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/all" || true
+  grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|out of time|failed$' | sed 's/^/- /' > "$work/all" || true
 # GitHub refuses an issue of more than 65536 characters
 awk '{ size += length($0) + 1 } size > 60000 { print "- more, see the log of the worker"; exit } { print }' "$work/all" > "$work/open"
 
@@ -63,6 +65,6 @@ elif [ -n "$number" ]; then
   gh issue close "$number" --repo umpty/.github
 fi
 
-if grep -q 'failed$' "$work/merge" "$work/sync" "$work/releases" "$work/pins"; then
+if grep -qE 'out of time|failed$' "$work/merge" "$work/sync" "$work/releases" "$work/pins"; then
   exit 1
 fi

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 2 ]; then
+  echo "usage: each-project <script> <function>, with one project a line on standard input" >&2
+  exit 2
+fi
+
+script=$1
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+export out
+
+# shellcheck disable=SC2329 # xargs starts it
+one() {
+  if [ -n "${UMPTY_DEADLINE:-}" ] && [ "$(date +%s)" -ge "$UMPTY_DEADLINE" ]; then
+    return 0
+  fi
+  "$1" "$2" > "$out/${2%% *}"
+}
+export -f one
+
+projects=$(cat)
+if [ -z "$projects" ]; then
+  exit 0
+fi
+status=0
+# four at a time stays under the number of requests a minute that GitHub allows
+tr '\n' '\0' <<< "$projects" | xargs -0 -n 1 -P 4 bash -euo pipefail -c 'one "$@"' one "$2" || status=1
+
+total=0
+missed=0
+while IFS= read -r project; do
+  total=$((total + 1))
+  if [ -f "$out/${project%% *}" ]; then
+    cat "$out/${project%% *}"
+  else
+    missed=$((missed + 1))
+  fi
+done <<< "$projects"
+if [ "$missed" -gt 0 ]; then
+  echo "$script: out of time, $missed of $total projects were not reached"
+fi
+exit "$status"

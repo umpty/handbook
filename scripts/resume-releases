@@ -1,45 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+here=$(cd "$(dirname "$0")" && pwd)
 since=$(perl -MPOSIX=strftime -e 'print strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time - 14 * 86400))')
-lacked_runner() {
-  local job jobs
-  jobs=$(gh api "repos/$1/actions/runs/$2/jobs" --paginate --jq '.jobs[] | select(.conclusion == "cancelled") | .id') || return 1
-  if [ -z "$jobs" ]; then
-    return 1
-  fi
-  for job in $jobs; do
-    gh api "repos/$1/check-runs/$job/annotations" --jq '[.[].message] | join(" ")' | grep -c 'not acquired by Runner' > /dev/null || return 1
-  done
-}
+export here since
 
-repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
-for name in $repos; do
-  repo="umpty/$name"
+resume() {
+  local name=$1 repo="umpty/$1" run id tag broken
   if ! gh api "repos/$repo/contents/.github/workflows/release.yml" --silent 2> /dev/null; then
-    continue
+    return 0
   fi
   if ! run=$(gh run list --repo "$repo" --workflow release.yml --limit 1 --json databaseId,conclusion,createdAt,headBranch \
     --jq ".[] | select(.conclusion | IN(\"failure\", \"cancelled\", \"timed_out\", \"startup_failure\")) | select(.createdAt > \"$since\") | \"\(.databaseId) \(.headBranch)\""); then
     echo "$name: the releases could not be read and needs a person"
-    continue
+    return 0
   fi
   if [ -z "$run" ]; then
-    continue
+    return 0
   fi
   read -r id tag <<< "$run"
   if [ "$(gh api "repos/$repo/actions/runs/$id" --jq .conclusion)" = startup_failure ]; then
     echo "$name: the release $tag did not start and needs a person"
-    continue
+    return 0
   fi
   broken=$(gh run view "$id" --repo "$repo" --json jobs --jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | .name] | join(", ")') || broken=unknown
   if [ -n "$broken" ]; then
     echo "$name: the release $tag failed in $broken and needs a person"
-  elif ! lacked_runner "$repo" "$id"; then
+  elif ! "$here/lacked-runner" "$repo" "$id"; then
     echo "$name: the release $tag was cancelled and needs a person"
   elif gh run rerun "$id" --repo "$repo" --failed 2> /dev/null; then
     echo "$name: the release $tag goes on, it had no runner"
   else
     echo "$name: the release $tag had no runner and needs a person: gh run rerun $id --failed --repo $repo"
   fi
-done
+}
+export -f resume
+
+repos=$(gh repo list umpty --no-archived --limit 1000 --json name --jq '.[].name')
+"$here/each-project" resume-releases resume <<< "$repos"

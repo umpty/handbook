@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ $# -ne 2 ]; then
+  echo "usage: lacked-runner <repository> <run>" >&2
+  exit 2
+fi
+
+# gate only repeats the result of the other jobs
+jobs=$(gh api "repos/$1/actions/runs/$2/jobs" --paginate \
+  --jq '.jobs[] | select(.name != "gate" and (.conclusion | IN("success", "skipped") | not)) | "\(.conclusion) \(.id)"')
+if [ -z "$jobs" ]; then
+  exit 1
+fi
+while read -r conclusion job; do
+  if [ "$conclusion" != cancelled ]; then
+    exit 1
+  fi
+  gh api "repos/$1/check-runs/$job/annotations" --jq '[.[].message] | join(" ")' < /dev/null | grep -c 'not acquired by Runner' > /dev/null || exit 1
+done <<< "$jobs"
