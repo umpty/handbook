@@ -5,9 +5,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 title="Needs a person"
-author=@me
 if [ -n "${UMPTY_BOT:-}" ]; then
-  author="app/$UMPTY_BOT"
+  author="${UMPTY_BOT}[bot]"
+else
+  author=$(gh api user --jq .login)
 fi
 
 formulas() {
@@ -43,7 +44,7 @@ cat "$work/merge" "$work/sync" "$work/releases" "$work/pins"
 cat "$work/merge" "$work/sync" "$work/releases" "$work/pins" |
   grep -E 'needs a person|not green|could not be merged|is behind|could not be checked|failed$' | sed 's/^/- /' > "$work/open" || true
 
-number=$(gh issue list --repo umpty/.github --state open --author "$author" --limit 1000 --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+number=$(gh api -X GET repos/umpty/.github/issues -f state=open -f creator="$author" -f per_page=100 --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
 if [ -s "$work/open" ]; then
   if [ -n "$number" ]; then
     gh issue edit "$number" --repo umpty/.github --body-file "$work/open"
