@@ -69,7 +69,9 @@ while read -r name license description; do
 class $class < Formula
   desc "$description"
   homepage "https://github.com/umpty/$name"
-  license "$license"$only$macos$linux
+  version "${tag#v}"
+  license "$license"
+  version_scheme 1$only$macos$linux
 
   def install
     bin.install Dir["*"].select { |file| File.file?(file) && File.executable?(file) }
