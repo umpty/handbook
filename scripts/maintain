@@ -24,7 +24,7 @@ formulas() {
   known=$("$here/worker-branch" . umpty/homebrew-tap update-formulas) || return 1
   read -r commit theirs owner <<< "$known"
   if [ "$owner" = person ]; then
-    echo "homebrew-tap: the update-formulas branch has commits by somebody else and needs a person"
+    echo "homebrew-tap: the update-formulas branch has commits that the worker did not make and needs a person"
     return 0
   fi
   tree=$(git write-tree) || return 1
