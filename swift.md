@@ -66,7 +66,7 @@ The library product carries the Pascal case name, the executable product the keb
 - SwiftPM knows no licenses, so `make audit` compares every dependency that ships, and what it brings along, with a record against the list in [dependencies.md](dependencies.md#licenses). Read the license of a new dependency and record it in `.github/licenses.json`, with the hash that `make audit` prints. An update with the same license text passes by itself. A changed text, a license that is not on the list and an entry that is no longer needed fail.
 - `make lint` fails on a package that no target uses. It does not see a product that a target declares and never imports.
 - A dependency is declared by URL and `from:` a version. Never a branch or a revision.
-- SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand. `make lock` keeps every locked version. Look at the date when adding a dependency.
+- SwiftPM cannot hold back a release that is less than seven days old. The cooldown comes from Dependabot, so upgrades arrive through its pull requests and `swift package update` is not run by hand, except for a security fix. `make lock` keeps every locked version. Look at the date when adding a dependency.
 - Macros and build plugins run on the build machine. Look at them when adding a dependency.
 - The template depends on two packages, both from Apple and without dependencies of their own: `swift-argument-parser`, because help, usage errors and completions are too much to write by hand, and `swift-system`, for output that reports its errors. Only the command line target uses them. A library deletes that target and both.
 

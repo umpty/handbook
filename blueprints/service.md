@@ -68,7 +68,7 @@ ENTRYPOINT ["/usr/local/bin/<name>"]
 - A program linked against the C library needs `base-debian13` or `cc-debian13` instead of `static-debian13`.
 - The image runs with a read only file system and without capabilities. Everything it writes goes to one volume.
 - Secrets come from mounted files or the environment at runtime, never from the image.
-- The README has a `compose.yaml` that works as it is: the image with its minor version as tag, the volume, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges` and a health check. Updating is `docker compose pull && docker compose up --detach`.
+- The README has a `compose.yaml` that works as it is: the image with the tag `latest`, the volume, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges` and a health check. Updating is `docker compose pull && docker compose up --detach`.
 - After the first release the owner sets the package to public once, in its settings on GitHub. There is no other way to do that.
 
 ## Finished when

@@ -103,7 +103,7 @@ Code on an audio or render thread follows [architecture.md](architecture.md#real
 - A vulnerability without a fixed release that does not reach the project goes into `osv-scanner.toml` with `id`, `reason` and an `ignoreUntil` date at most three months away.
 - Dependabot has no ecosystem for `FetchContent`. Dependencies are updated by hand: change the hash to a release that is at least seven days old, read the changes in between, run `make check`. Do it in the dependencies pass before each release. GoogleTest is pinned in `cmake/testing.cmake` and moves with the template, like the tools and the actions.
 - `make audit` compares every dependency that ships, submodules included, with a record against the list in [dependencies.md](dependencies.md#licenses). Read the license of a new dependency and record it in `.github/licenses.json`, with the hash that `make audit` prints. An update with the same license text passes by itself. A changed text, a license that is not on the list and an entry that is no longer needed fail. Code that was copied into a dependency is not seen: look for it when adding one.
-- This is the one exception to "no git dependencies" there: C++ has no public registry to take them from.
+- C++ has no public registry, so this is an exception to "no git dependencies" there, as in Swift.
 - A library of the platform comes through `find_package`, and its package goes into `PACKAGES`.
 
 ## Preferred libraries

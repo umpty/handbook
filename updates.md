@@ -8,7 +8,7 @@ How a user gets from one version to the next. The promise is the same for every 
 |---|---|---|
 | Runs in the browser | Open the address | Nothing. A reload is the new version |
 | Command line tool or service, one binary | The [install](https://github.com/umpty/install) script, or `brew install umpty/tap/<name>` | The same command again, or `brew upgrade` |
-| Library | The registry of the language | The package manager of the user |
+| Library | The registry of the language, or what its page names | The package manager of the user |
 | Application that runs from its source on a server | `git clone --branch release` | `git pull` |
 | Container | `docker compose up --detach` with the `compose.yaml` of the README | `docker compose pull && docker compose up --detach` |
 | Desktop application | The installer on the release | The application itself, after the user agreed once. See [blueprints/desktop-app.md](blueprints/desktop-app.md#distribution) |
@@ -16,7 +16,7 @@ How a user gets from one version to the next. The promise is the same for every 
 
 The README names the install and the update command next to each other. The update command is always shown, also when it is the same.
 
-Behind this, without work per project: every release has archives named the same way and a `checksums.txt`, the `release` branch always points at the latest stable release, and the formula follows a release within a day. A project ships the names in [templates.md](templates.md#releaseyml) and gets the rest.
+Behind this, without work per project: every release has a `checksums.txt`, every program that is one binary has archives named the same way, the `release` branch always points at the latest stable release, and the formula follows a release within a day. A project ships the names in [templates.md](templates.md#releaseyml) and gets the rest.
 
 A program does not update itself in the background and does not check for updates unless asked. `--version` prints the version, so a user can compare.
 
@@ -27,9 +27,9 @@ A program does not update itself in the background and does not check for update
 - **Configuration keeps working.** A new setting has a default. A renamed setting is renamed in the file by the program itself, or its old name is read until the next major version, with one line about it on stderr. An unknown setting is a warning, not a failure.
 - **Data migrates by itself.** On start the program compares the version of its data with its own, makes a copy of the data, migrates, and records the new version. A migration that fails leaves the copy in place, says where it is, and stops.
 - **Migrating twice is harmless.** An interrupted migration continues or starts over on the next start.
-- **Going back is honest.** A program that finds data from a newer version refuses to touch it and says which version is needed.
+- **Going back is honest.** The data records the oldest version that can still read it. An older program refuses to touch it and says which version is needed. For most programs that is the version that wrote it. A service keeps the previous release working, as [blueprints/service.md](blueprints/service.md#hard-parts) asks.
 - **Nothing of the user is mixed with the program.** Configuration, data, uploads, logs and secrets live outside the installation, so replacing it can never remove them. An application that runs from a clone keeps all of it in one directory that git ignores, `var/`, and nothing else in the clone is ever written.
-- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version. The entry point tests it before it loads any other code, and says which version is needed.
+- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version, before 1.0 in a minor one. In Python, PHP and Kotlin the pin comes from the template, so the first release after a sync that raises it is such a version. The entry point tests it before it loads any other code, and says which version is needed.
 - **Interfaces hold.** What scripts and other programs depend on changes only as [releases.md](releases.md#versions) allows.
 
 ## Applications that run from a clone
@@ -50,7 +50,7 @@ A project that stores anything has an upgrade test in `make test`:
 
 - Real data and configuration of every released format version are kept as fixtures.
 - Each is opened by the current version, checked, and opened again.
-- Data marked as newer than the current version is refused and left unchanged.
+- Data that needs a newer version is refused and left unchanged.
 - An application on a server is also updated while it is warm and under load, with the old code still in every cache. Tests that start a fresh process cannot see that fault.
 
 A fixture is made by a script that is in the repository, from invented data. Random values in it look like secrets and misspelled words to the repository checks, which read the whole history, so a merged fixture that fails stays red:
