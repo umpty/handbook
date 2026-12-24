@@ -8,13 +8,15 @@ export here branch work
 trap 'rm -rf "$work"' EXIT
 
 sync() {
-  local name=$1 repo="umpty/$1" changes url known='' writer=''
+  local name=$1 repo="umpty/$1" changes url tree known='' writer=''
   gh repo clone "$repo" "$work/$name" -- --quiet --depth 1 || return 1
   if [ ! -f "$work/$name/.github/template" ]; then
     return 0
   fi
   changes=$("$here/sync-project" "$work/$name") || return 1
-  if [ -z "$changes" ]; then
+  url=$(gh pr list --repo "$repo" --head "$branch" --json url,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].url // empty') || return 1
+  if [ -z "$changes" ] && [ -z "$url" ]; then
     echo "$name: up to date"
     return 0
   fi
@@ -24,17 +26,20 @@ sync() {
     known=$(git -C "$work/$name" rev-parse 'FETCH_HEAD^{tree}') || return 1
     writer=$(git -C "$work/$name" log -1 --format=%ae FETCH_HEAD) || return 1
   fi
-  if [ "$known" = "$(git -C "$work/$name" write-tree)" ]; then
-    echo "$name: pull request is up to date"
-  elif [ -n "$known" ] && [ "$writer" != "$(git -C "$work/$name" config user.email)" ]; then
+  tree=$(git -C "$work/$name" write-tree) || return 1
+  if [ -n "$known" ] && [ "$known" != "$tree" ] && [ "$writer" != "$(git -C "$work/$name" config user.email)" ]; then
     echo "$name: the sync branch has commits by somebody else and needs a person"
     return 0
+  elif [ -z "$changes" ]; then
+    gh pr close "$url" --repo "$repo" --delete-branch || return 1
+    echo "$name: up to date, closed the pull request that is no longer needed"
+    return 0
+  elif [ "$known" = "$tree" ]; then
+    echo "$name: pull request is up to date"
   else
     git -C "$work/$name" commit --quiet --message "Sync with the template" || return 1
     git -C "$work/$name" push --quiet --force origin "$branch" || return 1
   fi
-  url=$(gh pr list --repo "$repo" --head "$branch" --json url,isCrossRepository \
-    --jq '[.[] | select(.isCrossRepository | not)][0].url // empty') || return 1
   if [ -z "$url" ]; then
     url=$(gh pr create --repo "$repo" --head "$branch" --title "Sync with the template" \
       --body "Brings the managed files up to date with the current template.") || return 1
