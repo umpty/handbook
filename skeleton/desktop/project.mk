@@ -9,12 +9,13 @@ bundle:
 .PHONY: bundle-macos
 
 bundle-macos: contents := target/bundle/$(app).app/Contents
-bundle-macos:
+bundle-macos: notices
 	rm -rf target/bundle
 	mkdir -p "$(contents)/MacOS" "$(contents)/Resources" dist
 	lipo -create -output "$(contents)/MacOS/$(binary)" target/aarch64-apple-darwin/release/$(binary) target/x86_64-apple-darwin/release/$(binary)
 	cp packaging/Info.plist "$(contents)/Info.plist"
 	cp packaging/icon.icns "$(contents)/Resources/icon.icns"
+	cp LICENSE NOTICES "$(contents)/Resources/"
 	plutil -replace CFBundleShortVersionString -string "$(VERSION)" "$(contents)/Info.plist"
 	plutil -replace CFBundleVersion -string "$(VERSION)" "$(contents)/Info.plist"
 	plutil -lint "$(contents)/Info.plist"

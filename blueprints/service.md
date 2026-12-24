@@ -59,6 +59,7 @@ A single binary where the language allows it, and a container image. A `Dockerfi
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:<digest>
 ARG TARGETPLATFORM
 COPY image/$TARGETPLATFORM/<name> /usr/local/bin/
+COPY image/$TARGETPLATFORM/LICENSE image/$TARGETPLATFORM/NOTICES /licenses/
 USER nonroot
 ENTRYPOINT ["/usr/local/bin/<name>"]
 ```
