@@ -24,7 +24,7 @@
 - Changes to the database are listed in `src/Schema.php` and are never edited after a release. A renamed setting goes into `Config::RENAMED`. After a release with a new format, `make fixture` keeps its data for the upgrade test.
 - `src/Platform/` and the entry points are managed files, so a fix to the way updates work reaches every project.
 - The sample page has no accounts. Sign in comes before anything private.
-- A directory `tests/browser/` with a `package-lock.json` and a `.node-version` makes CI run `make browser`.
+- Browser tests live in `tests/browser/`, a Node project of its own with a `package-lock.json`, a `.node-version` and the `.npmrc` of `template-ts`. CI then runs `make browser`, which the project defines in `project.mk`. It ignores `node_modules/`, and it takes over `.github/dependabot.yml` to add an `npm` entry for that directory.
 
 ## Types
 

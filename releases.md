@@ -27,7 +27,7 @@ Publishing uses trusted publishing. No registry token is stored anywhere. The pu
 
 - PyPI: add the repository, `release.yml` and the environment `release` as a pending publisher. The first release creates the project.
 - NuGet: add a policy for the owner with the repository, `release.yml` and the environment `release`, and allow new packages. It is active for seven days until the first upload. The variable `NUGET_USER` holds the account name.
-- crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand from a clean checkout of the tag, with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package. On npm do that on the day of the next release: a new trusted publisher expires when nothing is published with it within two days.
+- crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand from a clean checkout of the tag, with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package. On npm also allow `npm publish` under the allowed actions, which starts with staged publishing only, and do it on the day of the next release: a new trusted publisher expires when nothing is published with it within two days.
 - Languages without a registry step (Go, Swift, C++, Kotlin) or with a registry that reads tags by itself (PHP) have no publish job.
 
 Then set the repository variable `PUBLISH` to `true`. A project that is not a package leaves it unset.
