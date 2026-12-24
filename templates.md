@@ -87,7 +87,7 @@ Third party actions are pinned to a commit with the version as a trailing commen
 Runs on pushes to `main`, on pull requests and weekly. Three jobs:
 
 - `repo` calls `repo.yml`: secret scan, lint and audit of the workflows, spelling, text rules, layout.
-- `check` calls the language workflow on every system in `.github/platforms`. A private repository uses Linux only, because the others cost money there, and meets the rest at the release.
+- `check` calls the language workflow on every system in `.github/platforms`. macOS runners are few and shared by the whole organization, so they are left out on a push to `main`, in the sync and in the updates of Dependabot. Pull requests by people, the weekly run and every release use them. When GitHub has none free, the job is cancelled: `gh run rerun <id> --failed`. A private repository uses Linux only, because the others cost money there, and meets the rest at the release.
 - `gate` needs both and fails unless both succeeded. It is the one status check a public repository requires, so its name never changes.
 
 ## tag.yml
