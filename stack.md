@@ -12,7 +12,8 @@ First ask whether it can run entirely in the browser. If it can, it does: nobody
 | In a browser, with a server of its own | `web` for the front, the server by step 3 |
 | As an application on Apple platforms only | `swift` |
 | As an Android application | `kotlin` |
-| On shared PHP hosting, or inside an existing PHP system | `php` |
+| On the PHP hosting of the people who use it | `php-app` |
+| Inside an existing PHP system | `php` |
 | Inside an existing .NET system, or as a Windows only desktop application | `csharp` |
 | Inside an existing JVM system | `kotlin` |
 
@@ -61,4 +62,4 @@ Check the license of that library against [dependencies.md](dependencies.md#lice
 | `swift` | Native Apple applications | Apple platforms only in practice |
 | `kotlin` | Android, the JVM ecosystem | A virtual machine to ship, start time |
 | `csharp` | Windows desktop, .NET systems, engine scripting | A runtime inside every binary, about 20 MB, and no Alpine Linux |
-| `php` | Deployment on plain hosting, existing PHP systems | Request scoped execution, weak for long running work |
+| `php`, `php-app` | Deployment on plain hosting, existing PHP systems | Request scoped execution, weak for long running work |
