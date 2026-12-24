@@ -64,7 +64,7 @@ USER nonroot
 ENTRYPOINT ["/usr/local/bin/<name>"]
 ```
 
-- Every image is pinned to a digest, also in `COPY --from`, in a mount and in a `# syntax=` line, and the last stage names a user that is not root, written out and not in a variable. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves.
+- Every image is pinned to a digest, also in `COPY --from`, in a mount and in a `# syntax=` line, and the last stage names a user that is not root, written out and not in a variable. The checks refuse anything else. The project adds the `docker` ecosystem to its `.github/dependabot.yml`, and lists that file in `.github/unmanaged`, so the digest moves. Dependabot reads only `FROM` lines: an image that is copied or mounted from gets its own line, `FROM <image>:<tag>@sha256:<digest> AS <name>`, and is used as `--from=<name>`. Leave out `# syntax=`, because nothing moves its digest.
 - A program linked against the C library needs `base-debian13` or `cc-debian13` instead of `static-debian13`.
 - The image runs with a read only file system and without capabilities. Everything it writes goes to one volume.
 - Secrets come from mounted files or the environment at runtime, never from the image.
