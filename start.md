@@ -46,7 +46,8 @@ The script copies the template, renames it, adds the empty documents and runs `m
 
 - Fill in `docs/brief.md`, and the other documents the size requires. See [architecture.md](architecture.md).
 - Replace the README text that describes the template with the purpose of the project. Install and Usage are written in the first slice, from commands that were run.
-- Replace `.github/logo.svg`. See [writing.md](writing.md#logo).
+- Replace `.github/logo.svg` by a mark of its own. See [writing.md](writing.md#logo).
+- Set the topics of the repository, so that people find it. See [writing.md](writing.md#topics).
 - For anything with a screen, define the design tokens. See [design.md](design.md).
 
 ## 6. Build it in slices

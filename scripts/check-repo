@@ -38,6 +38,12 @@ if [ ! -f .github/managed ]; then
   steps=${steps/ layout/}
 fi
 
+case "$steps" in
+  *release)
+    GITHUB_REPOSITORY=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+    export GITHUB_REPOSITORY
+    ;;
+esac
 status=0
 for step in $steps; do
   awk -v name="$step" '

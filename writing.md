@@ -22,6 +22,23 @@ Every project has its own mark in `.github/logo.svg`:
 - A simple shape, recognisable at 32 pixels.
 - SVG, `viewBox="0 0 512 512"`, a rounded square background with radius 96, two or three flat colours, no text, no gradients.
 - Our own design. Not derived from the logo of another product.
+- Made before the first feature. The repository is public from the start, and a release with the mark of the organization is refused.
+
+## Topics
+
+GitHub finds a repository by its topics and its description, so every project has 5 to 10 topics. They are the words somebody types who has the problem and does not know the name:
+
+- What it is for, in more than one wording: `duplicate-files`, `deduplication`, `disk-space`.
+- What it is: `cli`, `library`, `desktop-app`, `self-hosted`, `web-app`.
+- The language, which `scripts/new-project` sets, and the platforms where they matter.
+
+Look at the topics of the tools in the prior art and take the ones people use: a page such as `github.com/topics/<topic>` shows how many repositories have it. Only what is true: no name of another product, and nothing the project does not do.
+
+```sh
+gh repo edit umpty/<name> --add-topic duplicate-files,deduplication,disk-space,cli
+```
+
+A release with fewer than 5 is refused. A project with a site also has its address on the repository page: `gh repo edit --homepage <address>`.
 
 ## Tone
 
