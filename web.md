@@ -21,13 +21,13 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 - What is in `dependencies` ships. A module in `src/` cannot import from `devDependencies`, so the bill of materials, the license check and `licenses.md` in the site are complete.
 - `make dev` serves the site while working on it.
 - `make setup` downloads the three browsers. `BROWSERS=chromium` limits it on a slow connection, but `make test` needs all three.
-- `BUDGET` in `project.mk` is the size of the whole site in kilobytes, compressed and without source maps, 100 by default. `make lint` fails above it. A project with large assets raises it and gives the number in its brief.
+- `BUDGET` in `project.mk` is the size of the whole site in kilobytes, compressed and without source maps and `licenses.md`, 100 by default. `make lint` fails above it. A project with large assets raises it and gives the number in its brief.
 
 ## Layout
 
 | Path | Holds |
 |---|---|
-| `index.html`, `404.html`, `<page>/index.html` | One file per page. The build finds them by itself. Each links the stylesheets and one script |
+| `index.html`, `404.html`, `<page>/index.html` | One file per page. The build finds them by itself. Each links the stylesheets and one script. `404.html` has no script |
 | `src/tokens.css` | Every value of [design.md](design.md) |
 | `src/breakpoints.css` | The named widths, as `@custom-media`. A stylesheet that uses one imports this file |
 | `src/base.css`, `src/page.css` | Elements and components, then the page |

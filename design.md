@@ -4,7 +4,7 @@ For anything with a screen. Behaviour is in [interface.md](interface.md). This i
 
 ## A system, defined once
 
-Every project with an interface defines these as named tokens in one file before the first screen, and nothing uses a value that is not a token.
+Every project with an interface defines these as named tokens in one file before the first screen (on the web the breakpoints have a file of their own, because a media query cannot read a property), and nothing uses a value that is not a token.
 
 | Token set | Rule |
 |---|---|
@@ -17,7 +17,7 @@ Every project with an interface defines these as named tokens in one file before
 | Elevation | At most three levels. Depth has a meaning |
 | Focus | One ring: 2 pixels, offset from the element, 3 to 1 against what it sits on |
 | Layer | A named order: content, sticky, menu, dialog, notification, tooltip. No raw numbers |
-| Breakpoint | Two to four named widths, set where the content breaks |
+| Breakpoint | One to four named widths, set where the content breaks |
 | Motion | Two or three durations between 100 and 300 ms. One easing for entering, one for leaving, and leaving is faster. Motion explains a change and is never decoration. With reduced motion, movement becomes a fade or nothing |
 
 ## Layout

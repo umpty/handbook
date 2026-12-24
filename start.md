@@ -16,7 +16,7 @@ This goes into `docs/brief.md`, which `scripts/new-project` creates. The brief i
 
 | Size | Means | Documents |
 |---|---|---|
-| `tool` | One purpose. A command, a library, a small service | `docs/brief.md` |
+| `tool` | One purpose. A command, a library | `docs/brief.md` |
 | `application` | Several features, persistent state or a user interface | plus `docs/architecture.md` |
 | `product` | Many components, months of work. An editor, a DAW, a platform | plus `docs/roadmap.md` and `docs/decisions/` |
 
@@ -30,7 +30,7 @@ Write the choice and the reason into the brief.
 
 ## 4. Create it
 
-Needs `git`, `perl`, `make`, `gh` logged in with the right to create repositories in the organization, and the toolchain named on the page of the stack.
+Needs `git`, `perl`, `make`, `gh` logged in with the right to create repositories in the organization, and the Requirements in `CONTRIBUTING.md` of the template.
 
 Clone the handbook once. Then, from the directory that will contain the project, not from inside the handbook:
 

@@ -30,11 +30,13 @@ Publishing uses trusted publishing. No registry token is stored anywhere. The pu
 - crates.io and npm: the package has to exist before a trusted publisher can be added. Publish `0.1.0` once by hand: for crates.io from a clean checkout of the tag, for npm the archive of the GitHub release, `npm publish ./<name>-0.1.0.tgz --access public`, because a checkout has no `dist/`. Do it with a token scoped to that publish and revoked right after. Then register the repository, `release.yml` and the environment `release` as trusted publisher on the package. On npm also allow `npm publish` under the allowed actions, which starts with staged publishing only, and do it on the day of the next release: a new trusted publisher expires when nothing is published with it within two days.
 - Languages without a registry step (Go, Swift, C++, Kotlin) or with a registry that reads tags by itself (PHP) have no publish job.
 
+The README of a Python or TypeScript project installs from the GitHub release. When the package is in the registry it names the package instead: check first that the name there is yours.
+
 Then set the repository variable `PUBLISH` to `true`. A registry that does not know the publisher yet refuses only the last job: the release itself stands, and after the fix `gh run rerun <id> --failed` publishes it. PyPI then says `invalid-publisher`, npm `ENEEDAUTH`, NuGet `No matching trust policy` and crates.io `No Trusted Publishing config found`. A project that is not a package leaves it unset.
 
 ## Verifying a release
 
-Every release has a bill of materials, `<name>.cdx.json`, listing the exact dependencies it was built from. Artifacts of a public repository also carry a build attestation. The README of a project that ships binaries states how to check one:
+Every release has a bill of materials, `<name>.cdx.json`, listing the exact dependencies it was built from. Artifacts of a public repository also carry a build attestation. Anybody can check one:
 
 ```sh
 gh attestation verify <file> --repo umpty/<name>
@@ -42,7 +44,7 @@ gh attestation verify <file> --repo umpty/<name>
 
 ## A bad release
 
-A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. A container image has tags of its own: log in to `ghcr.io` with a token that may write packages, then `docker buildx imagetools create --tag ghcr.io/umpty/<name>:latest ghcr.io/umpty/<name>:<previous>`, and the same for the minor version when both share it. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
+A published version is never replaced. First stop it from spreading: `gh release edit <previous> --latest`. The installer then serves the previous version again, and the formula follows within a day. A container image has tags of its own: log in to `ghcr.io` with a token that may write packages, then `docker buildx imagetools create --tag ghcr.io/umpty/<name>:latest ghcr.io/umpty/<name>:<previous without the v>`, and the same for the minor version when both share it. Installations from the `release` branch wait for the fix. Fix forward with a new version. Yank the bad one on the registry and mark the GitHub release as withdrawn in its notes.
 
 ## In public from the start
 

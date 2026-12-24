@@ -75,6 +75,19 @@ perl -0pi -e '
   s/(  - package-ecosystem: gradle\n    directory: \/\n)/$1    ignore:\n      - dependency-name: gradle-wrapper\n/;
 ' .github/dependabot.yml
 
+for file in Cargo.toml pyproject.toml; do
+  if [ -f "$file" ]; then
+    perl -pi -e 's/^version = "[^"]*"/version = "0.1.0"/ and $done = 1 unless $done' "$file"
+  fi
+done
+if [ -f src/Version.php ]; then
+  perl -pi -e "s/ CURRENT = '[^']*'/ CURRENT = '0.1.0'/" src/Version.php
+fi
+if [ -f package.json ]; then
+  perl -pi -e 's/^  "version": "[^"]*"/  "version": "0.1.0"/' package.json
+fi
+perl -0pi -e 's/\nThe template itself is not published[^\n]*\n//' README.md
+
 if [ "$lock" = true ]; then
   if [ -f global.json ]; then
     make setup

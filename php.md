@@ -39,7 +39,7 @@
 | Size | Layout |
 |---|---|
 | Library or tool | `src/` under one PSR-4 namespace, `bin/<name>` only loads the autoloader and calls into `src/`, `tests/` mirrors `src/` |
-| Web application | `public/index.php` is the front controller and the only PHP file in the web root. `src/` by feature, `templates/`, `config/`, `var/` for what the application writes |
+| Web application | `public/index.php` is the front controller and the only PHP file in the web root. `src/` by feature, `var/` for what the application writes, and `templates/` and `config/` where the project has them |
 
 The namespace is `Umpty\<Name>`. The checks find entry points in `bin/`, `public/` and `config/` by themselves.
 

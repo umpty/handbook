@@ -6,7 +6,7 @@
 - The `go` line in `go.mod` is the oldest Go that builds the module, and belongs to the project. A `toolchain` line is a second pin, and `make lint` rejects it.
 - `go.sum` is committed once there is a dependency. `make lint` fails when `go mod tidy` would change anything, which also finds an unused dependency.
 - `make setup` builds `golangci-lint`, `govulncheck` and `cyclonedx-gomod` into `.tools` at the versions pinned in the `Makefile`. `make check` also needs `jq`.
-- The `Makefile` ignores the Go settings of the machine. Modules come from `proxy.golang.org` only, never straight from a repository, and are checked against `sum.golang.org`. No command but `make lock` changes `go.mod` or `go.sum`.
+- The `Makefile` ignores the Go settings of the machine. Modules come from `proxy.golang.org` only, never straight from a repository, and are checked against `sum.golang.org`. No make target but `make lock` changes `go.mod` or `go.sum`.
 - Tests run with the race detector and in random order. Coverage counts statements in every package, also in one without a test, and also those reached through a binary that a test builds.
 
 ## Lints

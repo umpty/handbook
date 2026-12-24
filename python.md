@@ -38,7 +38,7 @@ Three lint rules are off on purpose: the two that reject every `subprocess.run` 
 
 ## Preferred packages
 
-`argparse` or `typer` (arguments), `httpx` (HTTP), `pydantic` (validation of untrusted data), `structlog` or `logging` (logging), `hypothesis` (property tests), `atheris` (fuzzing).
+`argparse` or `typer` (arguments), `httpx` (HTTP), `pydantic` (validation of untrusted data), `structlog` or `logging` (logging), `hypothesis` (property tests), `atheris` (fuzzing, once it supports the pinned Python; until then `hypothesis`).
 
 ## Performance
 

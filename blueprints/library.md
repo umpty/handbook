@@ -14,13 +14,13 @@ The language of the programs that will use it.
 
 ## First slice
 
-The one function or type that is the reason the library exists, with its documentation example running as a test, built with `make build` and used from another project on your machine. The first release goes to the registry.
+The one function or type that is the reason the library exists, with its documentation example running as a test, built with `make build` and used from another project on your machine. The first release goes to the registry, or to what the page of the language names.
 
 ## Hard parts
 
 - **The interface.** Write the usage example before the implementation. If the example is awkward, the design is wrong.
 - **Compatibility.** Decide what is public on purpose. Seal what users should not implement. Leave room to add fields and cases without breaking callers.
-- **What breaking means.** Signatures, behaviour, error cases, the minimum language version, and dependency types that appear in the interface. Raising the minimum language version is a minor version at least and is in the notes.
+- **What breaking means.** Signatures, behaviour, error cases, the minimum language version, and dependency types that appear in the interface. Raising the minimum language version is a minor version at least, and a major one where the user needs that runtime installed. It is in the notes.
 - **Deprecation.** Mark the item with the deprecation attribute of the language, name the replacement, keep it for at least one minor version, remove it only in a major version.
 - **Dependencies in the interface.** A dependency's type in a public signature makes its major version yours. Wrap it, or expose it on purpose.
 - **Optional features.** Additive only. Turning one on never removes or changes anything.
@@ -35,7 +35,7 @@ Unit tests through the public interface only. Property tests for every invariant
 
 ## Distribution
 
-The registry of the language, through trusted publishing. Release notes list every breaking change with the migration.
+The registry of the language through trusted publishing, or what the page of the language names. Release notes list every breaking change with the migration.
 
 ## Finished when
 

@@ -8,6 +8,7 @@ How a user gets from one version to the next. The promise is the same for every 
 |---|---|---|
 | Runs in the browser | Open the address | Nothing. A reload is the new version |
 | Command line tool or service, one binary | The [install](https://github.com/umpty/install) script, or `brew install umpty/tap/<name>` | The same command again, or `brew upgrade` |
+| Command line tool that needs a runtime on the machine | The command on the page of its language | The same |
 | Library | The registry of the language, or what its page names | The package manager of the user |
 | Application that runs from its source on a server | `git clone --branch release` | `git pull` |
 | Container | `docker compose up --detach` with the `compose.yaml` of the README | `docker compose pull && docker compose up --detach` |
@@ -28,8 +29,8 @@ A program does not update itself in the background and does not check for update
 - **Data migrates by itself.** On start the program compares the version of its data with its own, makes a copy of the data, migrates, and records the new version. A migration that fails leaves the copy in place, says where it is, and stops.
 - **Migrating twice is harmless.** An interrupted migration continues or starts over on the next start.
 - **Going back is honest.** The data records the oldest version that can still read it. An older program refuses to touch it and says which version is needed. For most programs that is the version that wrote it. A service keeps the previous release working, as [blueprints/service.md](blueprints/service.md#hard-parts) asks.
-- **Nothing of the user is mixed with the program.** Configuration, data, uploads, logs and secrets live outside the installation, so replacing it can never remove them. An application that runs from a clone keeps all of it in one directory that git ignores, `var/`, and nothing else in the clone is ever written.
-- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version, before 1.0 in a minor one. In Python, PHP and Kotlin the pin comes from the template, so the first release after a sync that raises it is such a version. The entry point tests it before it loads any other code, and says which version is needed.
+- **Nothing of the user is mixed with the program.** Configuration, data, uploads, logs and secrets live outside the installation, so replacing it can never remove them. An application that runs from a clone keeps all of it in one directory that git ignores, `var/`, and nothing else in the clone is ever written, except dependencies that it installs, which git ignores too.
+- **A higher requirement is announced, not discovered.** The minimum version of a runtime or a system goes up only in a major version, before 1.0 in a minor one. In Python, TypeScript, PHP and Kotlin the pin comes from the template, so the first release after a sync that raises it is such a version. The user is told which version is needed: by the package manager in Python and TypeScript, by the start script in Kotlin, by the entry point in `php-app`, before it loads any other code.
 - **Interfaces hold.** What scripts and other programs depend on changes only as [releases.md](releases.md#versions) allows.
 
 ## Applications that run from a clone
@@ -55,8 +56,8 @@ A project that stores anything has an upgrade test in `make test`:
 
 A fixture is made by a script that is in the repository, from invented data. Random values in it look like secrets and misspelled words to the repository checks, which read the whole history, so a merged fixture that fails stays red:
 
-- Run `scripts/check-repo` of the handbook before the first commit of a fixture.
+- Commit it, run `scripts/check-repo` of the handbook, and amend before the first push.
 - Give identifiers a readable fixed value, and do not name a field `key`, `token` or `secret` when it holds none.
 - What still has to look random is excluded from the spelling check by path in `_typos.toml`, and from the secret scan by its fingerprint in `.gitleaksignore`.
 
-Before a release the update itself is done once by hand: install the previous release with the command in the README, use it, update with the command in the README, and go on with the same data.
+Right after a release the update itself is done once by hand: install the previous release with the command in the README, use it, update with the command in the README, and go on with the same data.

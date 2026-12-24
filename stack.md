@@ -61,5 +61,5 @@ Check the license of that library against [dependencies.md](dependencies.md#lice
 | `cpp` | Existing native ecosystems, plugin formats, vendor kits | No memory safety, slow builds, dependency management |
 | `swift` | Native Apple applications | Apple platforms only in practice |
 | `kotlin` | Android, the JVM ecosystem | A virtual machine to ship, start time |
-| `csharp` | Windows desktop, .NET systems, engine scripting | A runtime inside every binary, about 20 MB, and no Alpine Linux |
+| `csharp` | Windows desktop, .NET systems, engine scripting | A runtime inside every binary, about 20 MB, and Alpine Linux only on request |
 | `php`, `php-app` | Deployment on plain hosting, existing PHP systems | Request scoped execution, weak for long running work |

@@ -9,7 +9,7 @@
 - Swift Package Manager builds everything except application bundles. `Package.resolved` is committed, for libraries too. `make lint` fails when it lacks a dependency, no longer fits the requirements, or holds one that is gone. A package without dependencies has none.
 - CI runs on Linux, so the logic of a project builds there. A project that needs Apple frameworks keeps only the line `xcode-27` in `.github/platforms`. `macos-latest` still carries Xcode 26 and with it an older Swift.
 - `swift format`, which ships with the toolchain, formats and lints every Swift file in the repository. `.swift-format` lists every rule, because a rule that is left out is off.
-- `make check` needs `jq` and `curl`. `make setup` downloads `osv-scanner` into `.build/tools`. Its version and checksum are pinned in the `Makefile`, where Dependabot does not look, so they are moved by hand, to a release that is at least seven days old.
+- `make check` needs `jq`, `curl` and `openssl`. `make setup` downloads `osv-scanner` into `.build/tools`. Its version and checksum are pinned in the `Makefile`, where Dependabot does not look, so they are moved by hand, to a release that is at least seven days old.
 
 ## Lints
 

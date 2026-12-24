@@ -21,7 +21,7 @@ Work stops at a point where someone else can continue without asking anything:
 - The roadmap, or the issues where there is no roadmap, say what is done and what is next.
 - Unfinished work is on a pushed branch with a draft pull request that says what is left, or it is discarded.
 - Every known bug and every gap has an issue.
-- Decisions made along the way are in `docs/decisions/` or in the commit that made them.
+- Decisions made along the way are in `docs/decisions/` or in the pull request that made them.
 - Nothing needed to continue exists only in someone's head, a chat or a local file.
 
 ## A change
@@ -29,10 +29,10 @@ Work stops at a point where someone else can continue without asking anything:
 1. **Understand.** Read the code around the change and the documents it touches. Existing conventions in the project win over personal habit.
 2. **Decide the smallest design** that solves the problem. If it changes a public interface, a file format or the architecture, write that down first: in `docs/decisions/` where the project has it, otherwise in the issue.
 3. **Write the test, then the code.** A bug fix starts with a test that fails for the reason the bug exists.
-4. **Run `make check`**, and `scripts/check-repo` from the handbook for what CI checks around the code. Fix what they report. Do not silence it.
+4. **Run `make check`.** Fix what it reports. Do not silence it.
 5. **Run the real thing.** Start the program and exercise the change the way a user would. Passing tests are not proof that it works.
 6. **Read your own diff** from top to bottom before committing. Remove everything that is not part of the change.
-7. **Commit and push.**
+7. **Commit, run `scripts/check-repo`** from the handbook for what CI checks around the code, **and push.** It looks for secrets in commits, so it comes after the commit and before anybody else can see it. A finding is amended away.
 8. **Watch CI.** Red is fixed before anything else.
 
 ## Done
@@ -51,7 +51,7 @@ A release has a higher bar than a change. See [quality.md](quality.md).
 
 ## Never
 
-- Never weaken a check to make a change pass. No lowered thresholds, no skipped or deleted tests, no blanket ignores. The one documented exception is the coverage floor in [testing.md](testing.md#coverage).
+- Never weaken a check to make a change pass. No lowered thresholds, no skipped or deleted tests, no blanket ignores. The documented exceptions are the coverage floor in [testing.md](testing.md#coverage), `SCAN` in [go.md](go.md) and `BUDGET` in [web.md](web.md), each with its reason in `CONTRIBUTING.md`.
 - A single suppression is allowed when the tool is wrong. It goes on the exact line and carries the reason.
 - Never commit a secret, a credential, a private key or personal data. Not in code, not in tests, not in history.
 - Never commit code that does not run. No placeholders that pretend to work.
@@ -67,9 +67,9 @@ If a requirement is unclear and the choice is expensive to reverse, ask the owne
 ## Commits and branches
 
 - `main` always passes `make check`.
-- Every change goes through a pull request and is squash merged once `gate` is green. A public repository enforces this and merges by itself: `gh pr create --fill`, read the whole diff on the pull request page, then `gh pr merge --auto --squash`. In a private repository without a release, small changes may go straight to `main`.
+- Every change goes through a pull request and is squash merged once `gate` is green. A public repository enforces this and merges by itself: `gh pr create`, fill in the template, read the whole diff on the pull request page, then `gh pr merge --auto --squash`. In a private repository without a release, small changes may go straight to `main`.
 - A pull request is read by someone who did not write it whenever a second contributor is active. Where there is none, the author reads it against the Done list before switching on the merge, and says so in the pull request.
-- One change per commit. A commit message is one short imperative line: `Fix retry on timeout`. Add a body only when the reason is not obvious from the diff.
+- One change per commit. A commit message is one short imperative line: `Fix retry on timeout`. The reason goes into the pull request: only the title of it reaches `main`.
 - Branch names are short and describe the change: `retry-timeout`.
 
 ## Issues

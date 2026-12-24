@@ -98,11 +98,11 @@ The standard library and the JDK first: `java.nio.file` (files), `java.net.http.
 - For a program `<name>.tar.gz` and `<name>.zip`, with its jars and start scripts for Unix and Windows. They run on every system, so they carry neither a system nor a version in their name, and the address of the latest one never changes. The commands in the README unpack it, and running them again is the update. The install script and Homebrew expect a single file per system and do not serve these archives.
 - For a library the jar and the sources jar, with the version in their name.
 
-Both need Java 25 or newer on the machine of the user. The start script for Unix says so when it finds an older one. They carry no JVM. The checks run on every system in `.github/platforms` before the build, which itself runs once, on Linux. The same source gives the same bytes, whatever machine built them.
+Both need Java 25 or newer on the machine of the user. The start script for Unix says so when it finds an older one. On Windows Java itself refuses, with `UnsupportedClassVersionError`. They carry no JVM. The checks run on every system in `.github/platforms` before the build, which itself runs once, on Linux. The same source gives the same bytes, whatever machine built them.
 
 `make sbom` adds `<name>.cdx.json` for each of them.
 
-The version is `version` in the root `build.gradle.kts`, and the release fails unless the tag equals it. It is also in the manifest of the jar, where `--version` reads it with `Package.getImplementationVersion()`.
+The version is `version` in the root `build.gradle.kts`, and the release fails unless the tag equals it. It is also in the manifest of the jar, where a program reads it for `--version` with `Package.getImplementationVersion()`.
 
 There is no `PUBLISH` step. Maven Central documents no trusted publishing: an upload needs a portal token and a PGP key stored as secrets, which [security.md](security.md#supply-chain) rules out. A library is consumed from the jar on the GitHub release until that changes.
 
