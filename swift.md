@@ -101,7 +101,7 @@ One archive per platform on the GitHub release, for macOS (one binary for ARM64 
 
 SwiftPM has no registry to publish to, so there is no `PUBLISH` step: the tag is the release, and a consumer depends on the repository URL and the version.
 
-`Package.swift` carries no version. The version is the string an executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`, together with the test that checks it. The release fails unless every built executable prints the tag. A package without an executable changes no file.
+`Package.swift` carries no version. The version is the string an executable prints for `--version`, set in `Sources/<Name>CLI/Command.swift`. The release fails unless every built executable prints the tag. A package without an executable changes no file.
 
 `make sbom` uses the generator of SwiftPM and removes what only the tests use.
 
