@@ -6,7 +6,7 @@
 - `.npmrc` turns off install scripts, refuses git and remote tarball dependencies, and does not install a release that is less than seven days old.
 - Install scripts being off also covers the project's own `pre`, `post` and `prepare` scripts. Every step is called explicitly from the `Makefile`, and `package.json` has no `scripts`.
 - biome formats and lints with warnings as errors, `tsc` checks types, knip finds unused dependencies and exports, the Node test runner runs tests with coverage.
-- `make audit` checks for vulnerabilities, registry signatures and the licenses of everything that ships. It needs `jq`.
+- `make audit` checks for vulnerabilities, registry signatures and the licenses of everything that ships. It needs `jq`. A package without a license in the lockfile fails. Read it at the source, then record it in `.github/licenses.json` under the exact version, as in `{"busboy@1.6.0": "MIT"}`. The record is checked against the same list, an update asks for a new look, and an entry that is not needed fails.
 - Lines, branches and functions each have the coverage floor, counted over every file in `src/`.
 - Source runs directly under Node. `make build` emits `dist/` for publishing.
 
