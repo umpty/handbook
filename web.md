@@ -39,6 +39,8 @@ The stack is `web`. Node, npm, types and idioms are those of [typescript.md](typ
 | `test/unit/` | Vitest in Chromium: real storage, canvas and styles instead of an imitation |
 | `test/e2e/` | Playwright in Chromium, Firefox and WebKit against the built site, served under its base path the way Pages serves it |
 
+A file copied into `public/` from a package is a vendored copy: no build can see where it came from, so its source and license are recorded, and its notice is kept, as [dependencies.md](dependencies.md) asks. A link from `public/` into a package is judged like any other file of the site.
+
 - `test/e2e/site.spec.ts` runs for every page without being touched: no violation in axe in light and dark, visible focus, no horizontal scrolling at 320 pixels.
 - Import `test` from `test/e2e/site.ts`, never from Playwright. It fails a test when the page logs an error or a warning, or asks another origin for anything. `expectAccessible` and `expectFits` check a state that a test has reached.
 - The coverage floor is over unit tests and counts lines, branches and functions of every file in `src/`.
