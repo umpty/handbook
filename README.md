@@ -58,6 +58,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/each-project <script> <function>` | Runs a function of a script for every project on standard input, four at a time, and prints the results in the order of the list. Used by `merge-updates`, `sync-all`, `update-tap` and `resume-releases` |
 | `scripts/lacked-runner <repository> <run>` | Tells whether a run stopped only because no runner was free. Used by `merge-updates` and `resume-releases` |
 | `scripts/worker-branch <directory> <repository> <branch>` | Looks up a branch of the worker and tells whether a person has commits on it. Used by `sync-all` and `maintain`, which then leave it alone |
+| `scripts/mark parts\|draw\|check` | Puts the mark of a project together from known parts, and checks a mark against the rules and against the marks of all other public projects. Needs `uv`. See [writing.md](writing.md#logo) |
 | `scripts/publish <name>` | Checks that a repository is fit to be public, makes it public and turns on the protections that only exist for public repositories |
 | `scripts/org-policy [--check]` | Applies the organization wide settings and prints the ones that have to be set by hand. Needs a token with `admin:org`. With `--check` it changes nothing: it prints each setting that differs from the organization and each one the token cannot read, and exits 1 on a difference. The base permission and the invitation of outside collaborators are compared once the organization has a second member |
 

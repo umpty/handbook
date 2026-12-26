@@ -1,0 +1,244 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow==13.0.0", "resvg-py==0.5.0"]
+# ///
+"""Draws the mark of a project and checks that no other project has one like it."""
+
+import argparse
+import io
+import json
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import resvg_py
+from PIL import Image
+
+INK = "#111"
+COLORS = [
+    "#ff7a3d", "#97a6ff", "#ff74ac", "#8ee06a", "#35d3ac", "#ff5f52", "#cf9bff", "#c6ec3a",
+    "#48d3f0", "#d9d5cb", "#4f9dff", "#d3a878", "#ffc9dd", "#00c46a", "#ff5fe0", "#a9e8ff",
+    "#ffb199", "#b9f7c4", "#8fb8ad", "#c9b84a", "#ff9e2c", "#e3b7ff", "#f3e2b8",
+]
+PIXELS = 32
+LEAST_DIFFERENCE = 20
+
+
+def dot(x, y, radius):
+    return f'<circle cx="{x}" cy="{y}" r="{radius}"/>'
+
+
+def bar(x, y, width, height, radius=None):
+    radius = min(width, height) // 2 if radius is None else radius
+    return f'<rect x="{x}" y="{y}" width="{width}" height="{height}" rx="{radius}"/>'
+
+
+def ring(x, y, radius, width):
+    return f'<circle cx="{x}" cy="{y}" r="{radius}" fill="none" stroke="{INK}" stroke-width="{width}"/>'
+
+
+def line(path, width):
+    return (
+        f'<path d="{path}" fill="none" stroke="{INK}" stroke-width="{width}" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+
+
+def shape(path):
+    return f'<path d="{path}"/>'
+
+
+def eyes(x, y=196):
+    return {
+        "dot": dot(x, y, 44),
+        "small": dot(x, y, 28),
+        "big": dot(x, y, 60),
+        "ring": ring(x, y, 40, 32),
+        "lens": ring(x, y, 50, 34) + dot(x, y, 15),
+        "square": bar(x - 44, y - 44, 88, 88, 0),
+        "soft": bar(x - 44, y - 44, 88, 88, 22),
+        "shut": bar(x - 48, y - 18, 96, 36),
+        "tall": bar(x - 22, y - 52, 44, 104),
+        "half": shape(f"M{x - 56} {y - 12}h112a56 56 0 0 1-112 0z"),
+        "dome": shape(f"M{x - 52} {y + 24}a52 52 0 0 1 104 0z"),
+        "cross": line(f"M{x - 32} {y - 32}l64 64M{x + 32} {y - 32}l-64 64", 38),
+        "check": line(f"M{x - 44} {y + 4}l32 34 56-70", 38),
+        "plus": line(f"M{x - 40} {y}h80M{x} {y - 40}v80", 38),
+        "right": line(f"M{x - 24} {y - 36}l44 36-44 36", 36),
+        "left": line(f"M{x + 24} {y - 36}l-44 36 44 36", 36),
+        "up": line(f"M{x - 40} {y + 20}l40-40 40 40", 36),
+        "down": line(f"M{x - 40} {y - 20}l40 40 40-40", 36),
+        "diamond": shape(f"M{x} {y - 58}l58 58-58 58-58-58z"),
+        "triangle": shape(f"M{x} {y - 50}l56 96h-112z"),
+        "drop": shape(f"M{x} {y - 60}l44 60a50 50 0 1 1-88 0z"),
+        "columns": bar(x - 46, y - 40, 36, 80) + bar(x + 10, y - 40, 36, 80),
+        "rows": bar(x - 48, y - 40, 96, 32) + bar(x - 48, y + 8, 96, 32),
+        "arch": line(f"M{x - 40} {y + 18}a40 40 0 0 1 80 0", 34),
+        "bowl": line(f"M{x - 40} {y - 18}a40 40 0 0 0 80 0", 34),
+        "hourglass": shape(f"M{x - 46} {y - 50}h92l-34 50 34 50h-92l34-50z"),
+        "none": "",
+    }
+
+
+MOUTHS = {
+    "bar": bar(132, 304, 248, 88),
+    "thin": bar(132, 328, 248, 44),
+    "short": bar(196, 312, 120, 72),
+    "left": bar(132, 308, 152, 80),
+    "right": bar(228, 308, 152, 80),
+    "open": dot(256, 344, 50),
+    "ring": ring(256, 344, 42, 34),
+    "dots": dot(176, 344, 28) + dot(256, 344, 28) + dot(336, 344, 28),
+    "double": bar(132, 300, 248, 40) + bar(132, 360, 248, 40),
+    "crumbs": bar(132, 292, 248, 48) + bar(132, 360, 136, 48) + bar(288, 360, 48, 48, 12) + bar(356, 372, 24, 24, 7),
+    "broom": shape(
+        "M132 296h248v104h-32v-48h-22v48h-32v-48h-22v48h-32v-48h-22v48h-32v-48h-22v48h-32z"
+    ),
+    "hook": line("M336 292v20a72 72 0 0 1-144 0v-4", 56),
+    "smile": line("M152 312a104 84 0 0 0 208 0", 52),
+    "frown": line("M152 384a104 84 0 0 1 208 0", 52),
+    "back": shape("M220 288v28h116a32 32 0 0 1 0 64H220v28L132 348z"),
+    "forward": shape("M292 288v28H176a32 32 0 0 0 0 64h116v28l88-60z"),
+    "wave": line("M140 356c40-60 76-60 116-8s76 52 116-8", 48),
+    "zigzag": line("M140 372l58-56 58 56 58-56 58 56", 40),
+    "steps": line("M140 388h72v-44h80v-44h80", 44),
+    "block": bar(156, 296, 200, 112, 0),
+    "grin": shape("M132 300h248a124 108 0 0 1-248 0z"),
+    "tongue": bar(132, 296, 248, 60) + bar(232, 340, 80, 84),
+    "plus": line("M256 288v112M200 344h112", 48),
+    "grid": "".join(bar(x, y, 64, 40, 8) for x in (132, 224, 316) for y in (300, 356)),
+    "slash": line("M176 392l160-88", 52),
+    "gap": bar(132, 308, 100, 80) + bar(280, 308, 100, 80),
+    "key": ring(180, 344, 36, 32) + line("M220 344h152M340 344v36", 32),
+    "none": "",
+}
+
+EXTRAS = {
+    "none": "",
+    "brow-left": line("M128 124l84-20", 36),
+    "brow-right": line("M300 104l84 20", 36),
+    "brow-doubt": line("M296 124l84-24", 36),
+    "brows": line("M132 112h84M296 112h84", 34),
+    "hat": bar(100, 76, 312, 52),
+    "roof": shape("M0 60h512v60H0z"),
+    "floor": shape("M0 424h512v44H0z"),
+    "side": shape("M40 96h36v320H40z"),
+    "ears": bar(48, 176, 36, 104) + bar(428, 176, 36, 104),
+    "antenna": line("M256 52v52", 32) + dot(256, 56, 26),
+    "astray": dot(420, 420, 36),
+    "spot": dot(96, 420, 28),
+}
+
+
+def drawing(color, left, right, mouth, extra):
+    face = eyes(176)[left] + eyes(336)[right] + MOUTHS[mouth] + EXTRAS[extra]
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n'
+        f'  <rect width="512" height="512" rx="96" fill="{color}"/>\n'
+        f'  <g fill="{INK}">{face}</g>\n</svg>\n'
+    )
+
+
+def background(svg):
+    match = re.search(r'<rect width="512" height="512" rx="96" fill="(#[0-9a-f]{6})"/>', svg)
+    return match and match[1]
+
+
+def faults(svg):
+    if 'viewBox="0 0 512 512"' not in svg:
+        yield 'the viewBox is not "0 0 512 512"'
+    color = background(svg)
+    if color is None:
+        yield 'there is no <rect width="512" height="512" rx="96" fill="#rrggbb"/>'
+    elif color not in COLORS:
+        yield f"{color} is not a color of the list. See: mark parts"
+    others = set(re.findall(r'(?:fill|stroke)="([^"]+)"', svg)) - {color, INK, "none"}
+    if others:
+        yield f"only the background and {INK} are allowed, not {', '.join(sorted(others))}"
+    if re.search(r"<(text|image|style|script|linearGradient|radialGradient|filter|use)\b", svg):
+        yield "only plain shapes are allowed"
+
+
+def pixels(svg):
+    svg = re.sub(r'<rect width="512" height="512" rx="96" fill="#[0-9a-f]{6}"/>', "", svg)
+    picture = resvg_py.svg_to_bytes(svg_string=svg, width=PIXELS * 4, height=PIXELS * 4)
+    alpha = Image.open(io.BytesIO(bytes(picture))).convert("RGBA").getchannel("A")
+    small = alpha.resize((PIXELS, PIXELS), Image.Resampling.BOX)
+    return int("".join("1" if value > 110 else "0" for value in small.tobytes()), 2)
+
+
+def published(organization):
+    listing = subprocess.run(
+        ["gh", "api", "--paginate", f"orgs/{organization}/repos?per_page=100&type=public"],
+        check=True, capture_output=True, text=True,
+    ).stdout
+    decoder = json.JSONDecoder()
+    while listing.strip():
+        page, end = decoder.raw_decode(listing.lstrip())
+        listing = listing.lstrip()[end:]
+        for repository in page:
+            address = (
+                f"https://raw.githubusercontent.com/{organization}/{repository['name']}"
+                f"/{repository['default_branch']}/.github/logo.svg"
+            )
+            try:
+                with urllib.request.urlopen(address, timeout=20) as answer:
+                    yield repository["name"], answer.read().decode()
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
+
+
+def check(path, others):
+    path = Path(path)
+    file = path / ".github/logo.svg" if path.is_dir() else path
+    name = path.resolve().name if path.is_dir() else path.stem
+    svg = file.read_text()
+    problems = list(faults(svg))
+    mine = pixels(svg)
+    for other, drawn in others:
+        if other == name or background(drawn) in (None, "#ffd60a"):
+            continue
+        difference = (mine ^ pixels(drawn)).bit_count()
+        if difference < LEAST_DIFFERENCE and background(drawn) == background(svg):
+            problems.append(f"it is too much like the mark of {other}: {difference} pixels differ at {PIXELS}")
+        elif difference < LEAST_DIFFERENCE:
+            print(f"note: {other} has nearly the same face in another color")
+    for problem in problems:
+        print(f"{file}: {problem}", file=sys.stderr)
+    return not problems
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="mark", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("parts", help="list the colors, eyes, mouths and extras")
+    draw = commands.add_parser("draw", help="print a mark made of the parts")
+    draw.add_argument("color", choices=COLORS)
+    draw.add_argument("left", choices=eyes(0))
+    draw.add_argument("right", choices=eyes(0))
+    draw.add_argument("mouth", choices=MOUTHS)
+    draw.add_argument("extra", nargs="?", default="none", choices=EXTRAS)
+    look = commands.add_parser("check", help="check a mark against the rules and against all others")
+    look.add_argument("path", help="a project or an SVG file")
+    look.add_argument("--with", dest="directory", help="compare with the SVG files of a directory instead")
+    arguments = parser.parse_args()
+    if arguments.command == "parts":
+        for title, parts in ("colors", COLORS), ("eyes", eyes(0)), ("mouths", MOUTHS), ("extras", EXTRAS):
+            print(f"{title}: {' '.join(parts)}")
+    elif arguments.command == "draw":
+        print(drawing(arguments.color, arguments.left, arguments.right, arguments.mouth, arguments.extra), end="")
+    else:
+        if arguments.directory:
+            others = [(file.stem, file.read_text()) for file in sorted(Path(arguments.directory).glob("*.svg"))]
+        else:
+            others = published("umpty")
+        sys.exit(0 if check(arguments.path, others) else 1)
+
+
+if __name__ == "__main__":
+    main()
