@@ -17,10 +17,14 @@ A README describes what exists today. Planned features belong in the roadmap or 
 
 ## Logo
 
-Every project has its own mark in `.github/logo.svg`:
+Every project has its own mark in `.github/logo.svg`. It is a member of one family: the face of umpty, with one detail that tells what the program does. A tool that finds lost variables misses an eye, one that restores backups has an arrow back as its mouth.
 
-- A simple shape, recognisable at 32 pixels.
-- SVG, `viewBox="0 0 512 512"`, a rounded square background with radius 96, two or three flat colours, no text, no gradients.
+- SVG, `viewBox="0 0 512 512"`, a rounded square with radius 96 in one color, and shapes in `#111`. No text, no gradient, no third color.
+- As calm as the mark of umpty. Its eyes are circles with radius 44 at 176, 196 and 336, 196, and its mouth is a bar of 248 by 88 at 132, 304. Start from these, change one thing, and leave the rest alone. Everything stays between 96 and 448.
+- One idea. The detail comes from what the program does, not from its name or its language. When it needs an explanation it is the wrong detail.
+- The detail is what makes the mark its own. Look at the marks of the other projects first: no two share the same one.
+- The color is one of these, and not that of a project of the same kind: `#ff7a3d` `#97a6ff` `#ff74ac` `#8ee06a` `#35d3ac` `#ff5f52` `#cf9bff` `#c6ec3a` `#48d3f0` `#d9d5cb` `#4f9dff` `#d3a878` `#ffc9dd`. Yellow belongs to umpty.
+- Recognisable at 16 pixels, on a white and on a dark page. Look at it there before it is committed.
 - Our own design. Not derived from the logo of another product.
 - Made before the first feature. The repository is public from the start, and a release with the mark of the organization is refused.
 
