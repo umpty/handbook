@@ -8,7 +8,7 @@ This goes into `docs/brief.md`, which `scripts/new-project` creates. The brief i
 
 ## 2. Define it
 
-- **Name.** Lowercase, kebab case, short, pronounceable. Not taken on the registry of the language, and not the name of an existing product.
+- **Name.** Lowercase, kebab case, short, pronounceable. It is written that way everywhere, also as the name of an application, in its menus and at the start of a sentence. Not taken on the registry of the language, and not the name of an existing product.
 - **Purpose.** One sentence: what it does and for whom.
 - **Non goals.** What it will not do. This list is what keeps the project finishable.
 - **Kind.** Pick the [blueprint](blueprints/README.md) that fits. It gives the stack, the shape and the first slice.
