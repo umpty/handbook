@@ -2,7 +2,7 @@
 
 ## Toolchain
 
-- uv 0.14 or newer for environments, dependencies and builds. `uv.lock` is committed, and uv does not lock a release that is less than seven days old.
+- uv 0.13.7 or newer, the version Dependabot runs, for environments, dependencies and builds. `uv.lock` is committed, and uv does not lock a release that is less than seven days old.
 - The newest Python with bugfix support, pinned in `.python-version`. `requires-python` names the same version, because that is the one CI runs.
 - ruff formats and lints, mypy checks types, pytest runs tests with a coverage floor, deptry finds unused and undeclared dependencies, pip-audit checks for vulnerabilities.
 - `make audit` also checks the license of everything that ships. It reads what the package says about itself, so look at the license when adding one. A package without a license in its data, or with one that is only free text, fails. Read it at the source, then record it in `.github/licenses.json` under the exact version, as in `{"peewee@4.0.1": "MIT"}`. The record is checked against the same list, an update asks for a new look, and an entry that is not needed fails.
