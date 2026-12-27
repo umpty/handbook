@@ -47,7 +47,8 @@ gh auth status > /dev/null 2>&1 || fail "gh is not logged in"
 if [ "$(gh api "repos/umpty/template-$stack" --jq .is_template 2> /dev/null)" != true ]; then
   fail "there is no template for $stack" 2
 fi
-if gh api "repos/$repo" --silent 2> /dev/null; then
+# GitHub answers for a renamed repository under its old name too.
+if [ "$(gh api "repos/$repo" --jq .full_name 2> /dev/null)" = "$repo" ]; then
   fail "$repo already exists"
 fi
 if [ -e "$name" ]; then
