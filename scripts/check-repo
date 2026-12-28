@@ -13,6 +13,14 @@ fi
 
 cd "$1"
 cd "$(git rev-parse --show-toplevel)"
+if [[ $steps = *release ]]; then
+  branch=$(git symbolic-ref --quiet --short HEAD || true)
+  upstream=$(git rev-parse --abbrev-ref '@{upstream}' 2> /dev/null || true)
+  if [ "$branch" = release ] || [ "${upstream#*/}" = release ]; then
+    echo "check-repo: a pull request cannot come from the branch release: that one always points at the latest release, and the workflow could not move it any more. Name the branch after the version, such as release-v0.1.0" >&2
+    exit 1
+  fi
+fi
 RUNNER_TEMP=$(mktemp -d)
 export RUNNER_TEMP
 trap 'rm -rf "$RUNNER_TEMP"' EXIT

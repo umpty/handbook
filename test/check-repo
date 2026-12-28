@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# Tries which branches scripts/check-repo --release refuses, without the network.
+set -euo pipefail
+
+check=$(cd "$(dirname "$0")/.." && pwd)/scripts/check-repo
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/bin"
+for tool in typos zizmor actionlint gitleaks; do
+  printf '#!/bin/sh\nexit 0\n' > "$work/bin/$tool"
+done
+# The first thing after the branch is a question to GitHub. It ends the run here.
+printf '#!/bin/sh\necho asked >> "%s/asked"\nexit 1\n' "$work" > "$work/bin/gh"
+chmod +x "$work"/bin/*
+export PATH="$work/bin:$PATH"
+
+git init --quiet --bare "$work/origin"
+git init --quiet --initial-branch main "$work/project"
+cd "$work/project"
+git -c user.name=test -c user.email=test@example.com commit --quiet --allow-empty --message "Initial commit"
+git remote add origin "$work/origin"
+
+# expect <refused|accepted> <what is tried> [--release]
+expect() {
+  local want=$1 what=$2 got=accepted
+  shift 2
+  rm -f "$work/asked"
+  if "$check" "$@" . > "$work/out" 2>&1; then
+    echo "check-repo test: $what: the run did not end where it should" >&2
+    exit 1
+  fi
+  if grep -q 'such as release-v0.1.0' "$work/out" && [ ! -e "$work/asked" ]; then
+    got=refused
+  elif [ ! -e "$work/asked" ]; then
+    got="stopped for another reason: $(cat "$work/out")"
+  fi
+  if [ "$got" != "$want" ]; then
+    echo "check-repo test: $what is $got and not $want" >&2
+    exit 1
+  fi
+  echo "ok $what is $want"
+}
+
+expect accepted "main" --release
+git checkout --quiet -b release
+expect refused "release" --release
+expect accepted "release without --release"
+git checkout --quiet -b release-v0.1.0
+expect accepted "release-v0.1.0" --release
+git push --quiet origin release-v0.1.0:release
+git branch --quiet --set-upstream-to origin/release
+expect refused "a branch that is pushed as release" --release
+git branch --quiet --unset-upstream
+git checkout --quiet --detach
+expect accepted "no branch" --release

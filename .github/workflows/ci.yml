@@ -20,7 +20,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: grep -lE '^#!.*bash' scripts/* | xargs shellcheck
+      - run: grep -lE '^#!.*bash' scripts/* test/* | xargs shellcheck
+      - run: test/check-repo
       - run: |
           gh api repos/umpty/.github/contents/.github/workflows/repo.yml -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/repo.yml"
           status=0
