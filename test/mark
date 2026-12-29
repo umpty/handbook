@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Draws every part and tries that none of them sticks out of the rounded square.
+set -euo pipefail
+
+mark=$(cd "$(dirname "$0")/.." && pwd)/scripts/mark
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+draw() {
+  "$mark" draw '#c9b84a' "$@" > "$work/logo.svg"
+  "$mark" fit "$work/logo.svg" || { echo "mark test: $* sticks out" >&2; exit 1; }
+}
+
+for extra in $("$mark" parts | sed -n 's/^extras: //p'); do
+  draw dot dot bar "$extra"
+done
+for mouth in $("$mark" parts | sed -n 's/^mouths: //p'); do
+  draw dot dot "$mouth"
+done
+for eye in $("$mark" parts | sed -n 's/^eyes: //p'); do
+  draw "$eye" "$eye" bar
+done
+
+draw dot dot bar
+sed 's|</g>|<path d="M0 424h512v44H0z"/></g>|' "$work/logo.svg" > "$work/spills.svg"
+if "$mark" fit "$work/spills.svg" 2> /dev/null; then
+  echo "mark test: a band over the corners was accepted" >&2
+  exit 1
+fi
+echo "ok every part stays inside"

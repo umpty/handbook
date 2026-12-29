@@ -20,7 +20,7 @@ A README describes what exists today. Planned features belong in the roadmap or 
 Every project has its own mark in `.github/logo.svg`. It is a member of one family: the face of umpty, with one detail that tells what the program does. A tool that finds lost variables misses an eye, one that restores backups has an arrow back as its mouth.
 
 - SVG, `viewBox="0 0 512 512"`, a rounded square with radius 96 in one flat color, and plain shapes in `#111`. No text, no gradient, no third color.
-- Start from the mark of umpty: eyes with radius 44 at 176, 196 and 336, 196, and a mouth of 248 by 88 at 132, 304. Change one thing and leave the rest alone. That one thing may be bold, such as a band over the full width. The mark stays calm and keeps its empty space.
+- Start from the mark of umpty: eyes with radius 44 at 176, 196 and 336, 196, and a mouth of 248 by 88 at 132, 304. Change one thing and leave the rest alone. That one thing may be bold, such as a band over the full width. Nothing sticks out of the rounded square: a band follows the corners. The mark stays calm and keeps its empty space.
 - One idea. The detail comes from what the program does, not from its name or its language. When it needs an explanation it is the wrong detail.
 - The color comes from the list of `scripts/mark parts`, and is not that of a project of the same kind. Yellow belongs to umpty.
 - Recognisable at 16 pixels, on a white and on a dark page. Look at it there before it is committed.
