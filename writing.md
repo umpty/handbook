@@ -15,6 +15,8 @@ Every README of a project has this shape, in this order. The handbook, `.github`
 
 A README describes what exists today. Planned features belong in the roadmap or in issues.
 
+READMEs, help output and web pages never say what was or was not tested or tried, never explain tests or proofs, and never call a program unproven, a trial or untried on real hardware. They read as the texts of a finished product: what it does, how to install and use it, what it needs, and its real limits as plain facts.
+
 ## Logo
 
 Every project has its own mark in `.github/logo.svg`. It is a member of one family: the face of umpty, with one detail that tells what the program does. A tool that finds lost variables misses an eye, one that restores backups has an arrow back as its mouth.
