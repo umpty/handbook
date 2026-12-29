@@ -29,6 +29,7 @@ All input from outside is hostile until parsed.
 - Read from a file readable by the owner only, the operating system keychain, a secret store, or the environment. Never from a command line option: it shows in the process list and the shell history. `.env` is ignored.
 - Compared in constant time. Kept in memory no longer than needed.
 - A leaked secret is revoked first and cleaned up second.
+- Nothing of the machine that made a file is committed: a symbolic link that is absolute or leaves the repository, the home path of a real person, coverage data, `node_modules`. `scripts/check-repo` refuses these in what a change adds, never in what was already there. An example path uses a made up name such as `alice`. A line that has to keep one carries `pathguard:ignore`, and a file or folder is listed in `.pathguardignore`, one path per line.
 
 ## Cryptography
 
