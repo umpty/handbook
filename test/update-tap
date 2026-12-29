@@ -119,10 +119,10 @@ release rusty v1.2.3 "A tool" \
   "macos-aarch64:rusty+x NOTICES LICENSE" "macos-x86_64:rusty+x NOTICES LICENSE" "linux-x86_64:rusty+x NOTICES"
 release univ v0.3.0 "An app" "macos-universal:univ+x NOTICES README.md"
 release onlylinux v0.1.0 "Linux only" "linux-x86_64:onlylinux+x"
-release pyhon v0.1.0 "A python tool"
+release pytool v0.1.0 "A python tool"
 release arm v0.1.0 "Only arm" "macos-aarch64:arm+x"
-touch "$FIX/pyhon/pyhon-0.1.0-py3-none-any.whl"
-(cd "$FIX/pyhon" && shasum -a 256 -- *.whl > checksums.txt)
+touch "$FIX/pytool/pytool-0.1.0-py3-none-any.whl"
+(cd "$FIX/pytool" && shasum -a 256 -- *.whl > checksums.txt)
 mkdir -p "$work/tap"
 
 "$update" "$work/tap" > "$work/out" 2>&1 || fail "the first run ended with an error: $(cat "$work/out")"
@@ -156,7 +156,7 @@ contains 'arm64_big_sur' "$(formula arm)" "a program for arm only has the bottle
 lacks ', big_sur:' "$(formula arm)" "a program for arm only has no bottle of intel"
 lacks 'bottle do' "$(formula onlylinux)" "a Linux program has no bottle"
 [ ! -d "$STATE/uploads/onlylinux-0.1.0" ] || fail "a Linux program has a release of bottles"
-[ ! -e "$work/tap/Formula/pyhon.rb" ] && [ ! -d "$STATE/uploads/pyhon-0.1.0" ] || fail "a python tool got a formula or a bottle"
+[ ! -e "$work/tap/Formula/pytool.rb" ] && [ ! -d "$STATE/uploads/pytool-0.1.0" ] || fail "a python tool got a formula or a bottle"
 echo "ok a python tool gets neither"
 
 cp -R "$work/tap" "$work/first"
