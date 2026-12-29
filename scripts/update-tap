@@ -9,7 +9,8 @@ fi
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$1/Formula"
 formulas=$(cd "$1/Formula" && pwd)
-export formulas
+tap=${UMPTY_TAP_REPO:-umpty/homebrew-tap}
+export formulas tap
 
 build() {
   local file="$name-$tag-$1.tar.gz" sum
@@ -19,6 +20,83 @@ build() {
   fi
   printf '%surl "https://github.com/umpty/%s/releases/download/%s/%s"\n' "$2" "$name" "$tag" "$file"
   printf '%ssha256 "%s"\n' "$2" "$sum"
+}
+
+# Homebrew builds from source what has no bottle, and then refuses a Mac whose Command Line Tools are old or missing. A bottle holds the released program as it is, and the oldest macOS tag serves every newer one.
+source_sum() {
+  local sum
+  sum=$(awk -v file="$name-$tag-$1.tar.gz" '$2 == file { print $1 }' <<< "$sums")
+  [[ $sum =~ ^[0-9a-f]{64}$ ]] && echo "$sum"
+}
+
+bottle_file() {
+  local source=$1 file=$2 asset="$name-$tag-$1.tar.gz" stage="$work/stage/$name/${tag#v}" owner=
+  rm -rf "${work:?}/stage" "${work:?}/source" "${work:?}/$asset"
+  mkdir -p "$work/source" "$stage/bin"
+  gh release download "$tag" --repo "umpty/$name" --pattern "$asset" --dir "$work" || return 1
+  [ "$(shasum -a 256 "$work/$asset" | cut -d' ' -f1)" = "$(source_sum "$source")" ] || return 1
+  tar -xzf "$work/$asset" -C "$work/source" --strip-components=1 --no-same-owner || return 1
+  find "$work/source" -maxdepth 1 -type f -perm -u+x -exec cp {} "$stage/bin/" \;
+  [ -n "$(ls -A "$stage/bin")" ] || return 1
+  if [ -f "$work/source/NOTICES" ]; then
+    cp "$work/source/NOTICES" "$stage/NOTICES"
+  fi
+  chmod -R u=rwX,go=rX "$work/stage"
+  if grep -q GNU <<< "$(tar --version)"; then
+    owner="--owner=0 --group=0 --numeric-owner"
+  else
+    owner="--uid 0 --gid 0 --uname root --gname wheel"
+  fi
+  # shellcheck disable=SC2086 # the words of owner are separate options
+  COPYFILE_DISABLE=1 tar -cf - $owner -C "$work/stage" "$name" | gzip -n -9 > "$work/$file"
+}
+
+# bottle_block <tag of Homebrew> <suffix of the release file>...
+bottle_block() {
+  local release="$name-${tag#v}" existing pair arch source file sum lines="" made=()
+  existing=$(gh api "repos/$tap/releases/tags/$release" --jq '.assets[] | "\(.name) \(.digest // "")"' 2> /dev/null) || existing=
+  for pair in "$@"; do
+    read -r arch source <<< "$pair"
+    file="$release.$arch.bottle.tar.gz"
+    if [ -n "$existing" ]; then
+      sum=$(awk -v file="$file" '$1 == file { sub(/^sha256:/, "", $2); print $2 }' <<< "$existing")
+      if ! [[ $sum =~ ^[0-9a-f]{64}$ ]]; then
+        echo "$name: the bottle release $release lacks a readable $file and needs a person"
+        return 1
+      fi
+    else
+      if ! bottle_file "$source" "$file"; then
+        echo "$name: the bottle $file could not be made and needs a person"
+        return 1
+      fi
+      sum=$(shasum -a 256 "$work/$file" | cut -d' ' -f1)
+      made+=("$work/$file")
+    fi
+    lines+=$(printf '\n    sha256 cellar: :any_skip_relocation, %s: "%s"' "$arch" "$sum")
+  done
+  if [ ${#made[@]} -gt 0 ] && ! gh release create "$release" --repo "$tap" --title "$release" \
+    --notes "Bottles of $name ${tag#v}" "${made[@]}" > /dev/null; then
+    echo "$name: the bottles of $release could not be uploaded and need a person"
+    return 1
+  fi
+  printf '\n\n  bottle do\n    root_url "https://github.com/%s/releases/download/%s"%s\n  end' "$tap" "$release" "$lines"
+}
+
+macos_bottles() {
+  if source_sum macos-universal > /dev/null; then
+    bottle_block "arm64_big_sur macos-universal" "big_sur macos-universal"
+    return
+  fi
+  local pairs=()
+  if source_sum macos-aarch64 > /dev/null; then
+    pairs+=("arm64_big_sur macos-aarch64")
+  fi
+  if source_sum macos-x86_64 > /dev/null; then
+    pairs+=("big_sur macos-x86_64")
+  fi
+  if [ ${#pairs[@]} -gt 0 ]; then
+    bottle_block "${pairs[@]}"
+  fi
 }
 
 system_block() {
@@ -47,7 +125,15 @@ fields='.[] | select(.isTemplate | not)
   | "\(.name) \(.licenseInfo.key // "none") \((.description // "") | gsub("[[:cntrl:]]"; " ") | gsub("(?<c>[\"\\\\#])"; "\\\(.c)"))"'
 
 formula() {
-  local name license description tag sums macos linux only class
+  local work status=0
+  work=$(mktemp -d)
+  work=$work formula_of "$1" || status=$?
+  rm -rf "${work:?}"
+  return "$status"
+}
+
+formula_of() {
+  local name license description tag sums macos linux only class bottle
   read -r name license description <<< "$1"
   tag=$(gh api "repos/umpty/$name/releases/latest" --jq .tag_name 2> /dev/null) || return 0
   [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 0
@@ -64,6 +150,13 @@ formula() {
   elif [ -z "$macos" ]; then
     only=$'\n\n  depends_on :linux'
   fi
+  bottle=
+  if [ -n "$macos" ]; then
+    bottle=$(macos_bottles) || {
+      echo "$bottle"
+      return 0
+    }
+  fi
   class=$(perl -e 'print join "", map { ucfirst } split /-/, $ARGV[0]' "$name")
   # Homebrew 4 reads the 64 of aarch64 in the address as the version. Homebrew 7 does not, so its audit calls the version line redundant.
   cat > "$formulas/$name.rb" <<RUBY
@@ -72,7 +165,7 @@ class $class < Formula
   homepage "https://github.com/umpty/$name"
   version "${tag#v}"
   license "$license"
-  version_scheme 1$only$macos$linux
+  version_scheme 1$bottle$only$macos$linux
 
   def install
     bin.install Dir["*"].select { |file| File.file?(file) && File.executable?(file) }
@@ -86,7 +179,7 @@ end
 RUBY
   echo "$name $tag"
 }
-export -f build system_block formula
+export -f build system_block source_sum bottle_file bottle_block macos_bottles formula formula_of
 
 repos=$(gh repo list umpty --no-archived --visibility public --limit 1000 --json name,description,isTemplate,licenseInfo --jq "$fields")
 "$here/each-project" update-tap formula <<< "$repos"

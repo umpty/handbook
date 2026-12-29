@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# Tries scripts/update-tap with a fake gh and released programs made here, without the network.
+set -euo pipefail
+
+update=$(cd "$(dirname "$0")/.." && pwd)/scripts/update-tap
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export FIX="$work/fix" STATE="$work/state"
+mkdir -p "$work/bin" "$FIX" "$STATE/uploads"
+
+cat > "$work/bin/gh" <<'GH'
+#!/usr/bin/env bash
+set -eu
+echo "$*" >> "$STATE/calls"
+args=("$@")
+option() {
+  local i
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    if [ "${args[i]}" = "$1" ]; then
+      echo "${args[i + 1]}"
+      return
+    fi
+  done
+}
+case "$1 $2" in
+  "repo list") cat "$FIX/repos.txt" ;;
+  "api licenses/mit") echo MIT ;;
+  "api repos/umpty/"*"/releases/latest")
+    name=${2#repos/umpty/}
+    name=${name%/releases/latest}
+    cat "$FIX/$name/tag"
+    ;;
+  "api repos/umpty/homebrew-tap/releases/tags/"*)
+    release=${2##*/}
+    [ -d "$STATE/uploads/$release" ] || exit 1
+    for file in "$STATE/uploads/$release"/*; do
+      [ -f "$file" ] || continue
+      if [ -e "$STATE/nodigest" ]; then
+        echo "$(basename "$file") "
+      else
+        echo "$(basename "$file") sha256:$(shasum -a 256 "$file" | cut -d' ' -f1)"
+      fi
+    done
+    ;;
+  "release download")
+    tag=$3
+    name=$(option --repo)
+    name=${name#umpty/}
+    pattern=$(option --pattern)
+    if [ "$(option --output)" = - ]; then
+      cat "$FIX/$name/checksums.txt"
+    else
+      cp "$FIX/$name/$pattern" "$(option --dir)/$pattern"
+    fi
+    ;;
+  "release create")
+    release=$3
+    [ "$(option --repo)" = umpty/homebrew-tap ]
+    [ ! -d "$STATE/uploads/$release" ] || exit 1
+    mkdir "$STATE/uploads/$release"
+    shift 3
+    while [ $# -gt 0 ]; do
+      case $1 in
+        --repo | --title | --notes) shift 2 ;;
+        *) cp "$1" "$STATE/uploads/$release/"; shift ;;
+      esac
+    done
+    ;;
+  *)
+    echo "fake gh: unknown $*" >&2
+    exit 1
+    ;;
+esac
+GH
+chmod +x "$work/bin/gh"
+export PATH="$work/bin:$PATH"
+
+# release <name> <tag> <description> <platform:files>...
+# The files are named like the program, the ones that end in +x are executable.
+release() {
+  local name=$1 tag=$2 description=$3 platform file dir
+  shift 3
+  mkdir -p "$FIX/$name"
+  echo "$tag" > "$FIX/$name/tag"
+  echo "$name mit $description" >> "$FIX/repos.txt"
+  : > "$FIX/$name/checksums.txt"
+  for platform in "$@"; do
+    dir="$work/pack/$name-$tag-${platform%%:*}"
+    mkdir -p "$dir"
+    for file in ${platform#*:}; do
+      echo "${file%+x} of $name" > "$dir/${file%+x}"
+      case $file in *+x) chmod +x "$dir/${file%+x}" ;; esac
+    done
+    tar -czf "$FIX/$name/$name-$tag-${platform%%:*}.tar.gz" -C "$work/pack" "$name-$tag-${platform%%:*}"
+  done
+  (cd "$FIX/$name" && shopt -s nullglob && files=(*.tar.gz) && [ ${#files[@]} -gt 0 ] && shasum -a 256 -- "${files[@]}" > checksums.txt || true)
+}
+
+fail() {
+  echo "update-tap test: $*" >&2
+  exit 1
+}
+
+formula() { cat "$work/tap/Formula/$1.rb"; }
+
+contains() {
+  [[ $2 == *"$1"* ]] || fail "$3"
+  echo "ok $3"
+}
+
+lacks() {
+  [[ $2 != *"$1"* ]] || fail "$3"
+  echo "ok $3"
+}
+
+sum() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
+release rusty v1.2.3 "A tool" \
+  "macos-aarch64:rusty+x NOTICES LICENSE" "macos-x86_64:rusty+x NOTICES LICENSE" "linux-x86_64:rusty+x NOTICES"
+release univ v0.3.0 "An app" "macos-universal:univ+x NOTICES README.md"
+release onlylinux v0.1.0 "Linux only" "linux-x86_64:onlylinux+x"
+release pyhon v0.1.0 "A python tool"
+release arm v0.1.0 "Only arm" "macos-aarch64:arm+x"
+touch "$FIX/pyhon/pyhon-0.1.0-py3-none-any.whl"
+(cd "$FIX/pyhon" && shasum -a 256 -- *.whl > checksums.txt)
+mkdir -p "$work/tap"
+
+"$update" "$work/tap" > "$work/out" 2>&1 || fail "the first run ended with an error: $(cat "$work/out")"
+
+rusty=$(formula rusty)
+contains 'bottle do' "$rusty" "a Mac program has a bottle"
+contains 'root_url "https://github.com/umpty/homebrew-tap/releases/download/rusty-1.2.3"' "$rusty" "the bottles are in a release of the tap"
+bottle="$STATE/uploads/rusty-1.2.3/rusty-1.2.3.arm64_big_sur.bottle.tar.gz"
+intel="$STATE/uploads/rusty-1.2.3/rusty-1.2.3.big_sur.bottle.tar.gz"
+contains "sha256 cellar: :any_skip_relocation, arm64_big_sur: \"$(sum "$bottle")\"" "$rusty" "the bottle of arm has its checksum"
+contains "sha256 cellar: :any_skip_relocation, big_sur: \"$(sum "$intel")\"" "$rusty" "the bottle of intel has its checksum"
+contains 'url "https://github.com/umpty/rusty/releases/download/v1.2.3/rusty-v1.2.3-macos-aarch64.tar.gz"' "$rusty" "the address of the program stays for a build"
+contains 'on_linux do' "$rusty" "Linux keeps its own address"
+[ "$(tar -tzf "$bottle" | sort | tr '\n' ' ')" = "rusty/ rusty/1.2.3/ rusty/1.2.3/NOTICES rusty/1.2.3/bin/ rusty/1.2.3/bin/rusty " ] ||
+  fail "the bottle holds: $(tar -tzf "$bottle" | tr '\n' ' ')"
+echo "ok a bottle holds the program and the notices only, in the folder of its version"
+mkdir "$work/poured"
+tar -xzf "$bottle" -C "$work/poured"
+[ -x "$work/poured/rusty/1.2.3/bin/rusty" ] && [ ! -x "$work/poured/rusty/1.2.3/NOTICES" ] || fail "the modes of the bottle are wrong"
+[ "$(cat "$work/poured/rusty/1.2.3/bin/rusty")" = "rusty of rusty" ] || fail "the bottle holds another program than the release"
+echo "ok the modes and the content are the ones of the release"
+python3 -I -c 'import sys, tarfile; sys.exit(any(m.uid or m.gid or m.uname not in ("root", "") for m in tarfile.open(sys.argv[1])))' "$bottle" || fail "the bottle names its maker"
+echo "ok the bottle names no maker"
+
+univ=$(formula univ)
+contains "arm64_big_sur: \"$(sum "$STATE/uploads/univ-0.3.0/univ-0.3.0.arm64_big_sur.bottle.tar.gz")\"" "$univ" "a universal program has the bottle of arm"
+contains "big_sur: \"$(sum "$STATE/uploads/univ-0.3.0/univ-0.3.0.big_sur.bottle.tar.gz")\"" "$univ" "a universal program has the bottle of intel"
+lacks 'on_linux' "$univ" "a universal program has no Linux part"
+
+contains 'arm64_big_sur' "$(formula arm)" "a program for arm only has the bottle of arm"
+lacks ', big_sur:' "$(formula arm)" "a program for arm only has no bottle of intel"
+lacks 'bottle do' "$(formula onlylinux)" "a Linux program has no bottle"
+[ ! -d "$STATE/uploads/onlylinux-0.1.0" ] || fail "a Linux program has a release of bottles"
+[ ! -e "$work/tap/Formula/pyhon.rb" ] && [ ! -d "$STATE/uploads/pyhon-0.1.0" ] || fail "a python tool got a formula or a bottle"
+echo "ok a python tool gets neither"
+
+cp -R "$work/tap" "$work/first"
+: > "$STATE/calls"
+"$update" "$work/tap" > "$work/out" 2>&1 || fail "the second run ended with an error"
+diff -r "$work/first" "$work/tap" > /dev/null || fail "a second run changes the formulas"
+! grep -q '^release create' "$STATE/calls" || fail "a second run makes the releases again"
+! grep -q 'release download .*--dir' "$STATE/calls" || fail "a second run downloads the programs again"
+echo "ok a second run changes nothing and downloads nothing"
+
+: > "$STATE/calls"
+touch "$STATE/nodigest"
+"$update" "$work/tap" > "$work/out" 2>&1 || fail "the run with a bottle without a checksum ended with an error"
+rm "$STATE/nodigest"
+grep -q 'rusty: the bottle release rusty-1.2.3 lacks a readable' "$work/out" || fail "no word about the missing checksum: $(cat "$work/out")"
+diff -r "$work/first" "$work/tap" > /dev/null || fail "a bottle without a checksum changed a formula"
+echo "ok a release of bottles without a readable checksum is named and leaves the formula alone"
+
+release rusty v1.2.4 "A tool" "macos-aarch64:rusty+x NOTICES" "macos-x86_64:rusty+x NOTICES"
+mkdir "$STATE/uploads/rusty-1.2.4"
+cp "$bottle" "$STATE/uploads/rusty-1.2.4/rusty-1.2.4.arm64_big_sur.bottle.tar.gz"
+"$update" "$work/tap" > "$work/out" 2>&1
+grep -q 'rusty: the bottle release rusty-1.2.4 lacks a readable rusty-1.2.4.big_sur.bottle.tar.gz and needs a person' "$work/out" ||
+  fail "an unfinished release of bottles is not named: $(cat "$work/out")"
+contains 'version "1.2.3"' "$(formula rusty)" "an unfinished release of bottles leaves the old formula"
+rm -r "$STATE/uploads/rusty-1.2.4"
+
+echo "tampered" >> "$FIX/rusty/rusty-v1.2.4-macos-aarch64.tar.gz"
+"$update" "$work/tap" > "$work/out" 2>&1
+grep -q 'rusty: the bottle rusty-1.2.4.arm64_big_sur.bottle.tar.gz could not be made and needs a person' "$work/out" ||
+  fail "a release that does not match its checksum is accepted: $(cat "$work/out")"
+contains 'version "1.2.3"' "$(formula rusty)" "a release that does not match its checksum leaves the old formula"
+[ ! -d "$STATE/uploads/rusty-1.2.4" ] || fail "a bottle was uploaded from a release that does not match its checksum"
+
+release rusty v1.2.4 "A tool" "macos-aarch64:rusty+x NOTICES" "macos-x86_64:rusty+x NOTICES"
+"$update" "$work/tap" > "$work/out" 2>&1 || fail "the next version ended with an error"
+contains 'version "1.2.4"' "$(formula rusty)" "the next version has its formula"
+contains 'releases/download/rusty-1.2.4"' "$(formula rusty)" "the next version has its own release of bottles"
+[ -f "$STATE/uploads/rusty-1.2.3/rusty-1.2.3.big_sur.bottle.tar.gz" ] || fail "the bottles of the old version are gone"
+
+release noprogram v0.1.0 "Nothing runs" "macos-aarch64:NOTICES"
+"$update" "$work/tap" > "$work/out" 2>&1
+grep -q 'noprogram: the bottle noprogram-0.1.0.arm64_big_sur.bottle.tar.gz could not be made' "$work/out" || fail "a release without a program is accepted"
+[ ! -e "$work/tap/Formula/noprogram.rb" ] || fail "a release without a program has a formula"
+echo "ok a release without a program has no formula"
