@@ -15,6 +15,7 @@ A template is a repository named `template-<stack>` that a new project is copied
 | `.github/dependabot.yml` | Weekly updates with a seven day cooldown for the package ecosystem, the toolchain where Dependabot knows it, and `github-actions`, ignoring `umpty/*`. Two groups: `minor` for minor and patch updates, `security` for security updates. A major update is a pull request of its own |
 | `.github/workflows/ci.yml` | See below |
 | `.github/workflows/release.yml` | See below |
+| `.github/workflows/scan.yml` | Only in `swift`, `kotlin`, `php` and `php-app`. Code scanning where the default setup of GitHub does not read the language. See [security.md](security.md#code-scanning) |
 | `.github/managed` | The paths the template owns, one per line |
 | `.github/platforms` | The runners of the systems the project supports, one per line. Belongs to the project |
 | `.github/packages` | Only when needed: the system packages a build on Linux takes, one per line. They are installed in the check and in the release. Belongs to the project. C++ uses `PACKAGES` in `project.mk` instead |
@@ -82,7 +83,7 @@ No formatting or lint result may depend on the length of the name.
 
 `umpty/.github/.github/workflows/<stack>.yml` is a reusable workflow with the inputs `os`, `directory` and `packages`. It checks out the code, sets up the toolchain, then runs `make setup`, `make lint`, `make test` and `make audit`. All logic lives in the Makefile, so the same commands run on a laptop.
 
-Third party actions are pinned to a commit with the version as a trailing comment. A job that calls a shared workflow never gets more than `contents: read`.
+Third party actions are pinned to a commit with the version as a trailing comment. A job that calls a shared workflow never gets more than `contents: read`, except the job of `scan.yml`, which also gets `security-events: write` to upload its results.
 
 ## ci.yml
 

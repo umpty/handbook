@@ -81,6 +81,15 @@ All input from outside is hostile until parsed.
 - A release is built by a job with read access only. The jobs that can sign, release and publish run no project code. The `image` job builds the `Dockerfile`, whose `RUN` lines get no token.
 - Packages are published through trusted publishing from a protected environment, never with a stored token. Every release carries a bill of materials of its dependencies. Release artifacts of public repositories carry a build attestation, and a released version cannot be changed afterwards.
 
+## Code scanning
+
+- The default setup of GitHub runs CodeQL on every project, for the languages that it reads. A result of "0 alerts" only counts for a language that appears in `gh api repos/umpty/<name>/code-scanning/default-setup` or in the categories of `code-scanning/analyses`.
+- Swift is not read. CodeQL supports Swift up to 6.3 and needs macOS, and every Swift project pins 6.4. A Swift project is scanned by Semgrep (`p/swift` and `p/default`) once a week, on Linux.
+- PHP is not read, CodeQL has no PHP support. A PHP project is scanned by Semgrep (`p/php`) once a week, on Linux. PHPStan with the disallowed calls of `make lint` stays the check of every change.
+- Kotlin is read by CodeQL up to Kotlin 2.4.21, and the template pins a newer one. Its scan builds a copy with 2.4.21 and uploads the result, on every push to `main`, every pull request and once a week, on Linux. GitHub refuses results from the default setup and from a workflow together, so the default setup of a Kotlin project is off, and `scripts/protect` turns it off.
+- All of this is the managed workflow `.github/workflows/scan.yml`, which calls `umpty/.github/.github/workflows/scan.yml`. The weekly run happens on one weekday per project, taken from the name, so the projects do not scan together. It is never part of `gate` and uses no macOS worker. Pull requests of Dependabot and of forks are not scanned by it, because their token cannot upload.
+- An alert is repaired, or dismissed with a reason after a review. It is never dismissed to make a check green.
+
 ## Vulnerabilities
 
 Reports come in through private vulnerability reporting on the repository. A report gets a reply within 7 days. A confirmed one is fixed and disclosed within 90 days, in a release with a published advisory that credits the reporter. The fix is not discussed in public before the release.

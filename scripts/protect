@@ -37,11 +37,14 @@ gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=conf
   echo "protect: code scanning has no default setup for $repo" >&2
 stack=$(gh api "repos/$repo/contents/.github/template" -H 'Accept: application/vnd.github.raw' 2> /dev/null) || stack=${1#template-}
 case "$stack" in
-  rust | python | go | swift | csharp) language=$stack ;;
+  rust | python | go | csharp) language=$stack ;;
   ts | web) language=javascript-typescript ;;
   cpp) language=c-cpp ;;
-  kotlin) language=java-kotlin ;;
-  php | php-app) language=php ;;
+  kotlin)
+    language=
+    gh api -X PATCH "repos/$repo/code-scanning/default-setup" --silent -f state=not-configured ||
+      echo "protect: the default setup of code scanning of $repo is still on, and refuses the results of scan.yml" >&2
+    ;;
   *) language= ;;
 esac
 if [ -n "$language" ]; then
