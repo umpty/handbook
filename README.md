@@ -33,7 +33,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 
 1. **Finished beats broad.** A small thing that fully works is worth more than a large thing that mostly works. Scope is cut before quality is.
 2. **The checks are the standard.** `make check` runs the same lint, tests and audit on every machine and in CI. CI adds the repository checks: secret scan, workflow audit, spelling, text rules and layout. A rule that is not checked is advice. A check is never weakened to get a change through.
-3. **Correct, then clear, then fast.** Speed is claimed only with a measurement next to it.
+3. **Correct, then clear, then fast.** Speed is claimed only after it was measured.
 4. **Safe by default.** The default configuration is the secure one. Unsafe behaviour is opt in and named as such.
 5. **Boring where it does not matter.** Standard tools, standard layouts, few dependencies. Invention goes into the product, not the plumbing.
 6. **No residue.** No dead code, no commented out code, no unfinished stubs, no notes to self. What is in the repository is meant to be there.
