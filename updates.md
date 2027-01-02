@@ -19,6 +19,8 @@ The README names the install and the update command next to each other. The upda
 
 Behind this, without work per project: every release has a `checksums.txt`, every program that is one binary has archives named the same way, the `release` branch always points at the latest stable release, and the formula follows a release within a day, or a night later when its check on macOS got no free runner. A project ships the names in [templates.md](templates.md#releaseyml) and gets the rest.
 
+A formula installs the released program as it is and builds nothing, so it needs no compiler and no Command Line Tools on a Mac: Homebrew pours a bottle that holds the program of the release. The formula names the oldest macOS the program starts on. It offers Linux only when the program needs no library beyond the C library of the system; a program with a window is installed on Linux from the packages of its release.
+
 A program does not update itself in the background and does not check for updates unless asked. `--version` prints the version, so a user can compare.
 
 ## What makes an update safe

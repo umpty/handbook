@@ -54,7 +54,8 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |
 | `scripts/resume-releases` | Lists the releases that stopped, and the projects whose releases the login may not read. A release that only lacked a free runner is run again when the login may do that, otherwise the command is in the list |
 | `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind, except the language versions and GoogleTest, see [templates.md](templates.md#changing-the-standard) |
-| `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
+| `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases. For each macOS program it also makes a bottle and publishes it in a release of the tap |
+| `scripts/program-needs <program>` | Prints what a released program asks of a machine: the libraries it loads on Linux, the oldest macOS it starts on |
 | `scripts/each-project <script> <function>` | Runs a function of a script for every project on standard input, four at a time, and prints the results in the order of the list. Used by `merge-updates`, `sync-all`, `update-tap` and `resume-releases` |
 | `scripts/lacked-runner <repository> <run>` | Tells whether a run stopped only because no runner was free. Used by `merge-updates` and `resume-releases` |
 | `scripts/worker-branch <directory> <repository> <branch>` | Looks up a branch of the worker and tells whether a person has commits on it. Used by `sync-all` and `maintain`, which then leave it alone |

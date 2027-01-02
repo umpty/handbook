@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+import struct
+import sys
+
+PT_LOAD, PT_DYNAMIC = 1, 2
+DT_NULL, DT_NEEDED, DT_STRTAB = 0, 1, 5
+MACH_THIN = {b"\xce\xfa\xed\xfe": 28, b"\xcf\xfa\xed\xfe": 32}
+MACH_FAT = {b"\xca\xfe\xba\xbe": ">IIIII", b"\xca\xfe\xba\xbf": ">IIQQII"}
+LC_VERSION_MIN_MACOSX, LC_BUILD_VERSION, MACOS = 0x24, 0x32, 1
+
+
+def elf_libraries(data):
+    wide = data[4] == 2
+    order = "<" if data[5] == 1 else ">"
+    phoff = struct.unpack_from(order + ("Q" if wide else "I"), data, 32 if wide else 28)[0]
+    size, count = struct.unpack_from(order + "HH", data, 54 if wide else 42)
+    loads, dynamic = [], None
+    for at in range(phoff, phoff + size * count, size):
+        kind = struct.unpack_from(order + "I", data, at)[0]
+        if wide:
+            offset, address, _, length = struct.unpack_from(order + "QQQQ", data, at + 8)
+        else:
+            offset, address, _, length = struct.unpack_from(order + "IIII", data, at + 4)
+        if kind == PT_LOAD:
+            loads.append((address, offset, length))
+        elif kind == PT_DYNAMIC:
+            dynamic = (offset, length)
+    if dynamic is None:
+        return []
+    names, table = [], None
+    for at in range(dynamic[0], dynamic[0] + dynamic[1], 16 if wide else 8):
+        tag, value = struct.unpack_from(order + ("QQ" if wide else "II"), data, at)
+        if tag == DT_NULL:
+            break
+        if tag == DT_NEEDED:
+            names.append(value)
+        elif tag == DT_STRTAB:
+            table = value
+    if not names:
+        return []
+    start = next(offset + table - address for address, offset, length in loads if address <= table < address + length)
+    return [data[start + name : data.index(b"\0", start + name)].decode() for name in names]
+
+
+def thin_minimum(data, at):
+    header = MACH_THIN[data[at : at + 4]]
+    count = struct.unpack_from("<I", data, at + 16)[0]
+    command = at + header
+    for _ in range(count):
+        kind, size = struct.unpack_from("<II", data, command)
+        if kind == LC_VERSION_MIN_MACOSX:
+            return struct.unpack_from("<I", data, command + 8)[0] >> 16
+        if kind == LC_BUILD_VERSION:
+            platform, version = struct.unpack_from("<II", data, command + 8)
+            if platform == MACOS:
+                return version >> 16
+        command += size
+    raise ValueError("no minimum macOS version")
+
+
+def mach_minimum(data):
+    entry = MACH_FAT.get(data[:4])
+    if entry is None:
+        return thin_minimum(data, 0)
+    count = struct.unpack_from(">I", data, 4)[0]
+    size = struct.calcsize(entry)
+    return max(thin_minimum(data, struct.unpack_from(entry, data, 8 + size * i)[2]) for i in range(count))
+
+
+def needs(data):
+    if data[:4] == b"\x7fELF":
+        return [f"lib {name}" for name in elf_libraries(data)]
+    if data[:4] in MACH_THIN or data[:4] in MACH_FAT:
+        return [f"macos {mach_minimum(data)}"]
+    raise ValueError("neither an ELF nor a Mach-O program")
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("usage: program-needs <program>", file=sys.stderr)
+        return 2
+    try:
+        with open(sys.argv[1], "rb") as file:
+            lines = needs(file.read())
+    except (OSError, ValueError, KeyError, StopIteration, struct.error) as error:
+        print(f"program-needs: {sys.argv[1]}: {error}", file=sys.stderr)
+        return 1
+    print("".join(f"{line}\n" for line in lines), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
