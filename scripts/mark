@@ -124,8 +124,8 @@ EXTRAS = {
     "brow-doubt": line("M296 124l84-24", 36),
     "brows": line("M132 112h84M296 112h84", 34),
     "hat": bar(100, 76, 312, 52),
-    "roof": shape("M0 60h512v60H0z"),
-    "floor": shape("M0 424h512v44H0z"),
+    "roof": shape("M7.01 60H504.99A96 96 0 0 1 512 96V120H0V96A96 96 0 0 1 7.01 60Z"),
+    "floor": shape("M.33 424H511.67A96 96 0 0 1 496.69 468H15.31A96 96 0 0 1 .33 424Z"),
     "side": shape("M40 96h36v320H40z"),
     "ears": bar(48, 176, 36, 104) + bar(428, 176, 36, 104),
     "antenna": line("M256 52v52", 32) + dot(256, 56, 26),
@@ -148,6 +148,35 @@ def background(svg):
     return match and match[1]
 
 
+def alpha(svg):
+    picture = resvg_py.svg_to_bytes(svg_string=svg, width=512, height=512)
+    return Image.open(io.BytesIO(bytes(picture))).convert("RGBA").getchannel("A").tobytes()
+
+
+def outside(svg):
+    shape = re.search(r'<rect width="512" height="512" rx="96" fill="#[0-9a-f]{6}"/>', svg)
+    if shape is None:
+        return 0
+    allowed = alpha(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">{shape[0]}</svg>')
+    drawn = alpha(svg.replace(shape[0], ""))
+    return sum(1 for under, over in zip(allowed, drawn) if under == 0 and over > 127)
+
+
+def spill(svg):
+    count = outside(svg)
+    if count:
+        yield f"{count} pixels lie outside the rounded square: follow its corners, as the roof and floor of mark parts do"
+
+
+def fit(path):
+    path = Path(path)
+    file = path / ".github/logo.svg" if path.is_dir() else path
+    problems = list(spill(file.read_text()))
+    for problem in problems:
+        print(f"{file}: {problem}", file=sys.stderr)
+    return not problems
+
+
 def faults(svg):
     if 'viewBox="0 0 512 512"' not in svg:
         yield 'the viewBox is not "0 0 512 512"'
@@ -161,6 +190,7 @@ def faults(svg):
         yield f"only the background and {INK} are allowed, not {', '.join(sorted(others))}"
     if re.search(r"<(text|image|style|script|linearGradient|radialGradient|filter|use)\b", svg):
         yield "only plain shapes are allowed"
+    yield from spill(svg)
 
 
 def pixels(svg):
@@ -226,7 +256,11 @@ def main():
     look = commands.add_parser("check", help="check a mark against the rules and against all others")
     look.add_argument("path", help="a project or an SVG file")
     look.add_argument("--with", dest="directory", help="compare with the SVG files of a directory instead")
+    inside = commands.add_parser("fit", help="check only that nothing sticks out of the rounded square")
+    inside.add_argument("path", help="a project or an SVG file")
     arguments = parser.parse_args()
+    if arguments.command == "fit":
+        sys.exit(0 if fit(arguments.path) else 1)
     if arguments.command == "parts":
         for title, parts in ("colors", COLORS), ("eyes", eyes(0)), ("mouths", MOUTHS), ("extras", EXTRAS):
             print(f"{title}: {' '.join(parts)}")

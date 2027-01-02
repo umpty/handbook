@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-steps="workflows spelling text paths layout"
+steps="workflows spelling text paths messages logo layout"
 if [ "${1:-}" = --release ]; then
   steps="$steps release"
   shift

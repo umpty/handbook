@@ -33,7 +33,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 
 1. **Finished beats broad.** A small thing that fully works is worth more than a large thing that mostly works. Scope is cut before quality is.
 2. **The checks are the standard.** `make check` runs the same lint, tests and audit on every machine and in CI. CI adds the repository checks: secret scan, workflow audit, spelling, text rules and layout. A rule that is not checked is advice. A check is never weakened to get a change through.
-3. **Correct, then clear, then fast.** Speed is claimed only with a measurement next to it.
+3. **Correct, then clear, then fast.** Speed is claimed only after it was measured.
 4. **Safe by default.** The default configuration is the secure one. Unsafe behaviour is opt in and named as such.
 5. **Boring where it does not matter.** Standard tools, standard layouts, few dependencies. Invention goes into the product, not the plumbing.
 6. **No residue.** No dead code, no commented out code, no unfinished stubs, no notes to self. What is in the repository is meant to be there.
@@ -45,7 +45,7 @@ For maintainers of the standard itself: [templates.md](templates.md).
 |---|---|
 | `scripts/new-project [--private] <name> <stack> <tool\|application\|product> "<description>"` | Copies `template-<stack>`, renames it, adds the documents the size requires and verifies `make check`. Only then creates the public repository, pushes and protects it |
 | `scripts/rename-project <directory> <name> "<description>"` | The rename step on its own. Used by the other scripts |
-| `scripts/check-repo [--release] <directory>` | The repository checks of CI on your own machine: workflows, spelling, text, paths, layout, secrets, and with `--release` whether the documents are filled in and the branch is not called `release` |
+| `scripts/check-repo [--release] <directory>` | The repository checks of CI on your own machine: workflows, spelling, text, paths, messages, logo, layout, secrets, and with `--release` whether the documents are filled in and the branch is not called `release` |
 | `scripts/sync-project <directory>` | Overwrites the managed files of a project with the current template, as uncommitted changes to review |
 | `scripts/sync-all` | Does the same for every project in the organization and opens a pull request where something changed |
 | `scripts/merge-updates` | Merges the green sync and minor update pull requests in every repository, except dependency updates in the four shared ones, and lists the ones that need a person. A pull request of the worker whose checks only lacked a free runner gets them run again, once a night |
@@ -54,7 +54,8 @@ For maintainers of the standard itself: [templates.md](templates.md).
 | `scripts/split-rust` | Turns a fresh Rust project into a workspace. `new-project` calls it for a `product` |
 | `scripts/resume-releases` | Lists the releases that stopped, and the projects whose releases the login may not read. A release that only lacked a free runner is run again when the login may do that, otherwise the command is in the list |
 | `scripts/outdated` | Lists the hand maintained versions in the templates and the shared workflows that are behind, except the language versions and GoogleTest, see [templates.md](templates.md#changing-the-standard) |
-| `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases |
+| `scripts/update-tap <directory>` | Writes the Homebrew formulas from the latest releases. For each macOS program it also makes a bottle and publishes it in a release of the tap |
+| `scripts/program-needs <program>` | Prints what a released program asks of a machine: the libraries it loads on Linux, the oldest macOS it starts on |
 | `scripts/each-project <script> <function>` | Runs a function of a script for every project on standard input, four at a time, and prints the results in the order of the list. Used by `merge-updates`, `sync-all`, `update-tap` and `resume-releases` |
 | `scripts/lacked-runner <repository> <run>` | Tells whether a run stopped only because no runner was free. Used by `merge-updates` and `resume-releases` |
 | `scripts/worker-branch <directory> <repository> <branch>` | Looks up a branch of the worker and tells whether a person has commits on it. Used by `sync-all` and `maintain`, which then leave it alone |

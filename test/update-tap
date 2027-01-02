@@ -61,6 +61,7 @@ case "$1 $2" in
     shift 3
     while [ $# -gt 0 ]; do
       case $1 in
+        --latest=false) shift ;;
         --repo | --title | --notes) shift 2 ;;
         *) cp "$1" "$STATE/uploads/$release/"; shift ;;
       esac
@@ -73,23 +74,78 @@ case "$1 $2" in
 esac
 GH
 chmod +x "$work/bin/gh"
+cat > "$work/program.py" <<'PY'
+import struct
+import sys
+
+
+def mach(minimum):
+    if minimum == 10:
+        command = struct.pack("<IIII", 0x24, 16, 10 << 16 | 12 << 8, 0)
+    else:
+        command = struct.pack("<IIIIII", 0x32, 24, 1, minimum << 16, 0, 0)
+    return struct.pack("<IIIIIIII", 0xFEEDFACF, 0, 0, 2, 1, len(command), 0, 0) + command
+
+
+def universal(minimum):
+    slices = [mach(11), mach(minimum)]
+    header = struct.pack(">II", 0xCAFEBABE, 2)
+    for number, part in enumerate(slices):
+        header += struct.pack(">IIIII", 0, 0, 256 * (number + 1), len(part), 8)
+    return header.ljust(256, b"\0") + slices[0].ljust(256, b"\0") + slices[1]
+
+
+def elf(libraries):
+    strings, offsets = b"\0", []
+    for library in libraries:
+        offsets.append(len(strings))
+        strings += library.encode() + b"\0"
+    base, headers = 0x400000, 64 + 2 * 56
+    dynamic = b"".join(struct.pack("<QQ", 1, offset) for offset in offsets)
+    dynamic += struct.pack("<QQQQ", 5, base + headers + len(dynamic) + 32, 0, 0)
+    total = headers + len(dynamic) + len(strings)
+    header = b"\x7fELF\x02\x01\x01".ljust(16, b"\0")
+    header += struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0, 64, 0, 0, 64, 56, 2, 0, 0, 0)
+    header += struct.pack("<IIQQQQQQ", 1, 5, 0, base, base, total, total, 8)
+    header += struct.pack("<IIQQQQQQ", 2, 6, headers, base + headers, base + headers, len(dynamic), len(dynamic), 8)
+    return header + dynamic + strings
+
+
+path, system, needs, text = sys.argv[1:]
+if system.startswith("linux"):
+    data = elf(needs.split(",") if needs else [])
+else:
+    data = (universal if system.endswith("universal") else mach)(int(needs or 11))
+with open(path, "wb") as file:
+    file.write(data + text.encode())
+PY
 export PATH="$work/bin:$PATH"
 
-# release <name> <tag> <description> <platform:files>...
-# The files are named like the program, the ones that end in +x are executable.
+# release <name> <tag> <description> <system:files>...
+# A file that holds +x is a program. What follows +x@ is what the program asks of the machine:
+# the oldest macOS, or the libraries it loads.
 release() {
-  local name=$1 tag=$2 description=$3 platform file dir
+  local name=$1 tag=$2 description=$3 platform file dir needs
   shift 3
+  rm -rf "${FIX:?}/$name"
   mkdir -p "$FIX/$name"
   echo "$tag" > "$FIX/$name/tag"
-  echo "$name mit $description" >> "$FIX/repos.txt"
+  grep -q "^$name " "$FIX/repos.txt" 2> /dev/null || echo "$name mit $description" >> "$FIX/repos.txt"
   : > "$FIX/$name/checksums.txt"
   for platform in "$@"; do
     dir="$work/pack/$name-$tag-${platform%%:*}"
+    rm -rf "${dir:?}"
     mkdir -p "$dir"
     for file in ${platform#*:}; do
-      echo "${file%+x} of $name" > "$dir/${file%+x}"
-      case $file in *+x) chmod +x "$dir/${file%+x}" ;; esac
+      case $file in
+        *+x*)
+          needs=${file#*+x}
+          file=${file%%+x*}
+          python3 -I "$work/program.py" "$dir/$file" "${platform%%:*}" "${needs#@}" "$file of $name"
+          chmod +x "$dir/$file"
+          ;;
+        *) echo "$file of $name" > "$dir/$file" ;;
+      esac
     done
     tar -czf "$FIX/$name/$name-$tag-${platform%%:*}.tar.gz" -C "$work/pack" "$name-$tag-${platform%%:*}"
   done
@@ -118,7 +174,12 @@ sum() { shasum -a 256 "$1" | cut -d' ' -f1; }
 release rusty v1.2.3 "A tool" \
   "macos-aarch64:rusty+x NOTICES LICENSE" "macos-x86_64:rusty+x NOTICES LICENSE" "linux-x86_64:rusty+x NOTICES"
 release univ v0.3.0 "An app" "macos-universal:univ+x NOTICES README.md"
-release onlylinux v0.1.0 "Linux only" "linux-x86_64:onlylinux+x"
+release onlylinux v0.1.0 "Linux only" "linux-x86_64:onlylinux+x@libc.so.6,libgcc_s.so.1,libm.so.6,ld-linux-x86-64.so.2"
+release window v0.1.0 "A window" "macos-aarch64:window+x" "macos-x86_64:window+x" \
+  "linux-x86_64:window+x@libc.so.6,libgtk-3.so.0" "linux-aarch64:window+x@libc.so.6,libwebkit2gtk-4.1.so.0"
+release linuxwindow v0.1.0 "A window for Linux" "linux-x86_64:linuxwindow+x@libgtk-3.so.0"
+release newmac v0.1.0 "Needs a new Mac" "macos-aarch64:newmac+x@13" "macos-x86_64:newmac+x@10" "linux-x86_64:newmac+x"
+release newapp v0.1.0 "Needs a newer Mac" "macos-universal:newapp+x@15"
 release pytool v0.1.0 "A python tool"
 release arm v0.1.0 "Only arm" "macos-aarch64:arm+x"
 touch "$FIX/pytool/pytool-0.1.0-py3-none-any.whl"
@@ -142,7 +203,8 @@ echo "ok a bottle holds the program and the notices only, in the folder of its v
 mkdir "$work/poured"
 tar -xzf "$bottle" -C "$work/poured"
 [ -x "$work/poured/rusty/1.2.3/bin/rusty" ] && [ ! -x "$work/poured/rusty/1.2.3/NOTICES" ] || fail "the modes of the bottle are wrong"
-[ "$(cat "$work/poured/rusty/1.2.3/bin/rusty")" = "rusty of rusty" ] || fail "the bottle holds another program than the release"
+tar -xzf "$FIX/rusty/rusty-v1.2.3-macos-aarch64.tar.gz" -C "$work/poured"
+cmp -s "$work/poured/rusty/1.2.3/bin/rusty" "$work/poured/rusty-v1.2.3-macos-aarch64/rusty" || fail "the bottle holds another program than the release"
 echo "ok the modes and the content are the ones of the release"
 python3 -I -c 'import sys, tarfile; sys.exit(any(m.uid or m.gid or m.uname not in ("root", "") for m in tarfile.open(sys.argv[1])))' "$bottle" || fail "the bottle names its maker"
 echo "ok the bottle names no maker"
@@ -156,6 +218,19 @@ contains 'arm64_big_sur' "$(formula arm)" "a program for arm only has the bottle
 lacks ', big_sur:' "$(formula arm)" "a program for arm only has no bottle of intel"
 lacks 'bottle do' "$(formula onlylinux)" "a Linux program has no bottle"
 [ ! -d "$STATE/uploads/onlylinux-0.1.0" ] || fail "a Linux program has a release of bottles"
+window=$(formula window)
+lacks 'on_linux' "$window" "a program that needs desktop libraries has no Linux part"
+contains 'depends_on :macos' "$window" "and its formula is for macOS only"
+contains 'window: no Homebrew formula for Linux, the program needs libgtk-3.so.0 libwebkit2gtk-4.1.so.0' "$(cat "$work/out")" "the libraries are named"
+[ ! -e "$work/tap/Formula/linuxwindow.rb" ] || fail "a program that Homebrew cannot run on its one system has a formula"
+echo "ok a program that Homebrew cannot run on its one system has no formula"
+contains 'depends_on :linux' "$(formula onlylinux)" "the C library of the system is no reason to leave Linux out"
+newmac=$(formula newmac)
+contains $'on_macos do\n    depends_on macos: :ventura\n' "$newmac" "a program for macOS 13 says so, for Macs only"
+contains 'on_linux do' "$newmac" "and keeps Linux"
+contains $'depends_on :macos\n\n  on_macos do\n    depends_on macos: :sequoia\n' "$(formula newapp)" "a universal program says the newest need of its two parts"
+lacks 'depends_on macos:' "$rusty" "a program for macOS 11 asks for no newer system"
+
 [ ! -e "$work/tap/Formula/pytool.rb" ] && [ ! -d "$STATE/uploads/pytool-0.1.0" ] || fail "a python tool got a formula or a bottle"
 echo "ok a python tool gets neither"
 
@@ -164,8 +239,7 @@ cp -R "$work/tap" "$work/first"
 "$update" "$work/tap" > "$work/out" 2>&1 || fail "the second run ended with an error"
 diff -r "$work/first" "$work/tap" > /dev/null || fail "a second run changes the formulas"
 ! grep -q '^release create' "$STATE/calls" || fail "a second run makes the releases again"
-! grep -q 'release download .*--dir' "$STATE/calls" || fail "a second run downloads the programs again"
-echo "ok a second run changes nothing and downloads nothing"
+echo "ok a second run changes nothing and makes no release"
 
 : > "$STATE/calls"
 touch "$STATE/nodigest"
@@ -186,7 +260,7 @@ rm -r "$STATE/uploads/rusty-1.2.4"
 
 echo "tampered" >> "$FIX/rusty/rusty-v1.2.4-macos-aarch64.tar.gz"
 "$update" "$work/tap" > "$work/out" 2>&1
-grep -q 'rusty: the bottle rusty-1.2.4.arm64_big_sur.bottle.tar.gz could not be made and needs a person' "$work/out" ||
+grep -q 'rusty: the Linux program could not be read\|rusty: the macOS program could not be read and needs a person' "$work/out" ||
   fail "a release that does not match its checksum is accepted: $(cat "$work/out")"
 contains 'version "1.2.3"' "$(formula rusty)" "a release that does not match its checksum leaves the old formula"
 [ ! -d "$STATE/uploads/rusty-1.2.4" ] || fail "a bottle was uploaded from a release that does not match its checksum"
@@ -197,8 +271,26 @@ contains 'version "1.2.4"' "$(formula rusty)" "the next version has its formula"
 contains 'releases/download/rusty-1.2.4"' "$(formula rusty)" "the next version has its own release of bottles"
 [ -f "$STATE/uploads/rusty-1.2.3/rusty-1.2.3.big_sur.bottle.tar.gz" ] || fail "the bottles of the old version are gone"
 
+release future v0.1.0 "From the future" "macos-aarch64:future+x@42"
+release script v0.1.0 "A script" "macos-aarch64:script"
+chmod +x "$work/pack/script-v0.1.0-macos-aarch64/script"
+tar -czf "$FIX/script/script-v0.1.0-macos-aarch64.tar.gz" -C "$work/pack" script-v0.1.0-macos-aarch64
+(cd "$FIX/script" && shasum -a 256 -- *.tar.gz > checksums.txt)
 release noprogram v0.1.0 "Nothing runs" "macos-aarch64:NOTICES"
 "$update" "$work/tap" > "$work/out" 2>&1
-grep -q 'noprogram: the bottle noprogram-0.1.0.arm64_big_sur.bottle.tar.gz could not be made' "$work/out" || fail "a release without a program is accepted"
+grep -q 'noprogram: the macOS program could not be read and needs a person' "$work/out" || fail "a release without a program is accepted"
 [ ! -e "$work/tap/Formula/noprogram.rb" ] || fail "a release without a program has a formula"
 echo "ok a release without a program has no formula"
+grep -q 'future: the formulas do not know macOS 42 and need a person' "$work/out" && [ ! -e "$work/tap/Formula/future.rb" ] ||
+  fail "an unknown macOS is not named"
+echo "ok an unknown macOS is named and gets no formula"
+grep -q 'script: the macOS program could not be read and needs a person' "$work/out" && [ ! -e "$work/tap/Formula/script.rb" ] ||
+  fail "a program that cannot be read is accepted"
+echo "ok a program that cannot be read is named and gets no formula"
+
+real=$("$(dirname "$update")/program-needs" /bin/ls)
+case $(uname -s) in
+  Darwin) [[ $real =~ ^macos\ [0-9]+$ ]] || fail "/bin/ls is read as: $real" ;;
+  *) [[ $real == *"lib libc.so.6"* ]] || fail "/bin/ls is read as: $real" ;;
+esac
+echo "ok a program of this machine is read"
