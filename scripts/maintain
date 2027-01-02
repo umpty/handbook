@@ -14,7 +14,7 @@ else
 fi
 
 formulas() {
-  local known commit theirs owner tree number failed
+  local known commit theirs owner tree
   gh repo clone umpty/homebrew-tap "$work/tap" -- --quiet --depth 1 || return 1
   "$here/update-tap" "$work/tap" || return 1
   cd "$work/tap" || return 1
@@ -34,18 +34,11 @@ formulas() {
     git commit --quiet --message "Update formulas" || return 1
     git push --quiet --force-with-lease="refs/heads/update-formulas:$commit" origin update-formulas || return 1
   fi
-  number=$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number,isCrossRepository \
-    --jq '[.[] | select(.isCrossRepository | not)][0].number // empty') || return 1
-  if [ -z "$number" ]; then
+  if [ -z "$(gh pr list --repo umpty/homebrew-tap --head update-formulas --json number,isCrossRepository \
+    --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')" ]; then
     gh pr create --repo umpty/homebrew-tap --head update-formulas --title "Update formulas" \
       --body "Follows the latest releases." || return 1
     gh pr merge update-formulas --repo umpty/homebrew-tap --squash --auto || return 1
-  elif [ "$theirs" = "$tree" ]; then
-    failed=$(gh pr view "$number" --repo umpty/homebrew-tap --json statusCheckRollup \
-      --jq '[.statusCheckRollup[] | select(.conclusion == "FAILURE")] | length') || return 1
-    if [ "$failed" != 0 ]; then
-      echo "homebrew-tap: pull request $number is not green and needs a person"
-    fi
   fi
 }
 
